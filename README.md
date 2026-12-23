@@ -4,7 +4,8 @@ An open-source APRS client for Android, for licensed amateur radio operators.
 
 ## Status
 
-Early development. The current build shows the four sections of the app. APRS-IS comes next.
+Early development. Callstone receives APRS-IS and shows the stations on a map and in a list, also with the screen off. It does not transmit
+yet. Messages, beacons and TNCs come next.
 
 ## Goals
 
@@ -23,6 +24,6 @@ You need an amateur radio licence to transmit. Your callsign, position and messa
 
 ## Licence
 
-GPL-3.0-or-later. See [`LICENSE`](LICENSE).
+GPL-3.0-or-later. See [`LICENSE`](LICENSE), and [`THIRD_PARTY.md`](THIRD_PARTY.md) for the work of others.
 
 APRS is a registered trademark. Callstone is an independent project.

@@ -23,6 +23,7 @@
 		"@sveltejs/adapter-static": "^4.0.2",
 		"@sveltejs/kit": "^3.6.0",
 		"@sveltejs/vite-plugin-svelte": "^7.4.0",
+		"@types/geojson": "^7946.0.16",
 		"@types/node": "^24.19.5",
 		"eslint": "^10.17.0",
 		"eslint-config-prettier": "^10.2.0",
@@ -39,6 +40,7 @@
 	},
 	"dependencies": {
 		"@capacitor/android": "^8.7.1",
-		"@capacitor/core": "^8.7.1"
+		"@capacitor/core": "^8.7.1",
+		"maplibre-gl": "^6.23.1"
 	}
 }

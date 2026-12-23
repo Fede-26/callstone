@@ -31,5 +31,5 @@ describe('pick', () => {
 });
 
 it('fills placeholders', () => {
-	expect(t('engine.idle', { version: '1.2.3' }, 'en')).toBe('Ready, version 1.2.3');
+	expect(t('age.minutes', { n: 5 }, 'it')).toBe('5 min fa');
 });

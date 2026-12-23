@@ -1,0 +1,108 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
+	import { app } from '#lib/app.svelte.ts';
+	import Empty from '#lib/Empty.svelte';
+	import { age, altitude, compass, coordinates, fromCentre, speed } from '#lib/format.ts';
+	import Header from '#lib/Header.svelte';
+	import { has, t } from '#lib/i18n.ts';
+	import Mark from '#lib/Mark.svelte';
+	import { describe } from '#lib/symbols.ts';
+
+	const name = $derived(page.url.searchParams.get('name') ?? '');
+	const station = $derived(app.stations.get(name));
+	const position = $derived(station?.position);
+	const symbol = $derived(position && describe(position.symbol));
+	const hint = $derived(symbol && `${symbol.key}.hint`);
+
+	const facts = $derived.by(() => {
+		if (!station) return [];
+		const p = station.position;
+		const status = p?.status && `mice.${p.status.toLowerCase()}`;
+		const rows: [string, string | undefined][] = [
+			[t('station.heard'), age(station.heard)],
+			[t('station.located'), station.located ? age(station.located) : t('station.never')],
+			[t('station.distance'), p && fromCentre(p)?.text],
+			[t('station.position'), p && coordinates(p.latitude, p.longitude)],
+			[t('station.precision'), p?.ambiguity ? t('station.approximate') : undefined],
+			[t('station.speed'), p?.speedKmh ? speed(p.speedKmh) : undefined],
+			[
+				t('station.course'),
+				p?.speedKmh && p.course ? `${p.course}° ${compass(p.course)}` : undefined
+			],
+			[t('station.altitude'), p?.altitudeM === undefined ? undefined : altitude(p.altitudeM)],
+			[t('station.comment'), p?.comment],
+			[t('station.status'), station.status],
+			[t('station.mice'), status && has(status) ? t(status) : undefined],
+			[t('station.sender'), station.sender],
+			[t('station.packets'), String(station.packets)]
+		];
+		return rows.filter(([, value]) => value);
+	});
+</script>
+
+<Header title={name} back />
+
+{#if station}
+	<section class="kind">
+		<Mark symbol={position?.symbol} />
+		<div>
+			<b>{symbol?.name ?? t('station.unknown')}</b>
+			{#if position}<code>{position.symbol}</code>{/if}
+			{#if hint && has(hint)}<p class="soft">{t(hint)}</p>{/if}
+		</div>
+	</section>
+	{#if position}
+		<a class="button" href="{resolve('/')}?station={encodeURIComponent(name)}">
+			{t('station.map')}
+		</a>
+	{/if}
+	<dl class="card">
+		{#each facts as [label, value] (label)}
+			<div>
+				<dt>{label}</dt>
+				<dd>{value}</dd>
+			</div>
+		{/each}
+	</dl>
+	<section class="card">
+		<h2>{t('station.raw')}</h2>
+		<p class="data">{station.raw}</p>
+	</section>
+{:else}
+	<Empty title={t('station.missing')} hint={t('station.missingHint')} />
+{/if}
+
+<style>
+	.kind {
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		margin-bottom: 16px;
+	}
+	code {
+		color: var(--soft);
+	}
+	.button {
+		margin-bottom: 16px;
+	}
+	dl {
+		padding: 6px 20px;
+	}
+	dl div {
+		display: grid;
+		grid-template-columns: minmax(110px, 1fr) 2fr;
+		gap: 12px;
+		padding: 10px 0;
+	}
+	dl div + div {
+		border-top: 1px solid var(--line);
+	}
+	dt {
+		color: var(--soft);
+	}
+	dd {
+		margin: 0;
+		overflow-wrap: anywhere;
+	}
+</style>

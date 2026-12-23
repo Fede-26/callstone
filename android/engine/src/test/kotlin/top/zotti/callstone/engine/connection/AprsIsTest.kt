@@ -110,15 +110,6 @@ class AprsIsTest {
     }
 
     @Test
-    fun `retries at once when asked`() {
-        connect(timing = AprsIs.Timing(connect = 2000, silence = 5000, firstRetry = 60_000, longestRetry = 60_000))
-        accept().first.close()
-        while (states.next() !is State.Waiting) Unit
-        client!!.retryNow()
-        accept()
-    }
-
-    @Test
     fun `closes while it reads and while it waits`() {
         connect()
         accept()

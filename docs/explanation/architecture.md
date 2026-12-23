@@ -19,6 +19,19 @@ An APRS client receives packets, acknowledges messages and sends beacons while t
 
 `EnginePlugin.kt` and `src/lib/engine.ts` are the two sides of the bridge between interface and engine. In a desktop browser, `engine.ts` simulates the engine.
 
+The interface asks for the changes once a second while it is on the screen.
+
+## Listening with the screen off
+
+`RadioService.kt` is a foreground service with a notification. Its type is `specialUse`, because Android stops `dataSync` services after
+6 hours. It opens a new connection when the phone moves to another network.
+
+## Settings
+
+`src/lib/settings.ts` lists every setting with its type, limits and default. The settings page, its search and the checks on saved values
+come from this list. `Radio.kt` stores the settings and reads those that concern the engine.
+
 ## Data
 
-The app stores its data on the phone. `android:allowBackup` is off, which keeps this data out of cloud backups.
+The app stores its data on the phone: stations and tracks in a SQLite database, for the number of days the user chooses. Traffic goes to
+the APRS-IS server and to [OpenFreeMap](https://openfreemap.org), which provides the maps. `android:allowBackup` is off, which keeps this data out of cloud backups.

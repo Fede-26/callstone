@@ -1,7 +1,124 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
+	import { app } from '#lib/app.svelte.ts';
 	import Empty from '#lib/Empty.svelte';
+	import { age, fromCentre } from '#lib/format.ts';
+	import Header from '#lib/Header.svelte';
 	import { t } from '#lib/i18n.ts';
+	import Mark from '#lib/Mark.svelte';
+	import { describe } from '#lib/symbols.ts';
+
+	const orders = ['recent', 'near', 'name'] as const;
+	let query = $state('');
+	let order = $state<(typeof orders)[number]>('recent');
+	let shown = $state(100);
+
+	const found = $derived.by(() => {
+		const words = query.trim().toLowerCase();
+		const rows = [...app.stations.values()]
+			.filter((s) => s.live && (!s.sender || app.settings.objects))
+			.map((station) => ({
+				station,
+				from: station.position && fromCentre(station.position),
+				kind: station.position ? describe(station.position.symbol).name : ''
+			}))
+			.filter(
+				({ station: s, kind }) =>
+					!words ||
+					[s.name, kind, s.position?.comment, s.status].some((text) =>
+						text?.toLowerCase().includes(words)
+					)
+			);
+		return rows.sort((a, b) =>
+			order === 'recent'
+				? b.station.heard - a.station.heard
+				: order === 'name'
+					? a.station.name.localeCompare(b.station.name)
+					: (a.from?.km ?? Infinity) - (b.from?.km ?? Infinity)
+		);
+	});
 </script>
 
-<h1>{t('stations.title')}</h1>
-<Empty title={t('stations.empty')} hint={t('stations.emptyHint')} />
+<Header title={t('stations.title')} />
+
+{#if app.stations.size === 0}
+	<Empty
+		title={t('stations.empty')}
+		hint={t(app.connection.state === 'off' ? 'stations.off' : 'stations.wait')}
+	/>
+{:else}
+	<div class="tools">
+		<input
+			type="search"
+			bind:value={query}
+			placeholder={t('stations.search')}
+			aria-label={t('stations.search')}
+		/>
+		<select bind:value={order} aria-label={t('stations.order')}>
+			{#each orders as o (o)}<option value={o}>{t(`stations.order.${o}`)}</option>{/each}
+		</select>
+	</div>
+	<ul>
+		{#each found.slice(0, shown) as { station: s, from, kind } (s.name)}
+			<li>
+				<a href="{resolve('/station')}?name={encodeURIComponent(s.name)}">
+					<Mark symbol={s.position?.symbol} />
+					<span>
+						<b>{s.name}</b>
+						<small>{s.position?.comment || s.status || kind}</small>
+					</span>
+					<span class="when">{age(s.heard)}<small>{from?.text ?? ''}</small></span>
+				</a>
+			</li>
+		{:else}
+			<li class="soft none">{t('stations.none')}</li>
+		{/each}
+	</ul>
+	{#if found.length > shown}
+		<button onclick={() => (shown += 200)}>
+			{t('stations.more', { n: found.length - shown })}
+		</button>
+	{/if}
+{/if}
+
+<style>
+	.tools {
+		display: flex;
+		gap: 8px;
+		margin-bottom: 12px;
+	}
+	input {
+		flex: 1;
+	}
+	ul {
+		list-style: none;
+		margin: 0 0 16px;
+		padding: 0;
+	}
+	li a {
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		align-items: center;
+		gap: 14px;
+		min-height: 64px;
+		padding: 8px 0;
+		border-bottom: 1px solid var(--line);
+		color: var(--ink);
+		text-decoration: none;
+	}
+	small {
+		display: block;
+		overflow: hidden;
+		color: var(--soft);
+		font-size: 14px;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.when {
+		text-align: right;
+		font-size: 14px;
+	}
+	.none {
+		padding: 16px 0;
+	}
+</style>

@@ -1,0 +1,74 @@
+import type { Connection, Engine, Station } from './engine.ts';
+
+/** Invented stations around Paris, to work on the interface in a desktop browser. */
+const minute = 60_000;
+const start = Date.now();
+const seeds: [string, string, number, number, number, string, Partial<Station>?][] = [
+	['N0CALL-9', '/>', 48.87, 2.33, 0, 'On the road', {}],
+	['N0CALL', '/-', 48.8, 2.42, 12, 'QTH'],
+	['N1CALL-7', '/[', 48.83, 2.24, 3, 'Walking'],
+	['N1CALL-10', 'L&', 48.91, 2.36, 25, 'LoRa iGate'],
+	['N2CALL-1', '\\#', 48.95, 2.12, 41, 'Fill-in digipeater'],
+	['N2CALL-11', '/O', 48.7, 2.55, 1, 'Balloon'],
+	['N3CALL', '/_', 48.76, 2.16, 95, '220/004g005t077'],
+	['N4CALL-2', '/r', 48.85, 2.52, 200, '145.600MHz'],
+	['N5CALL-5', '/M', 48.89, 2.47, 8, ''],
+	['N6CALL', '/m', 48.82, 2.36, 18, ''],
+	['RALLY 1', '\\c', 48.86, 2.4, 6, 'Meeting point', { sender: 'N0CALL' }]
+];
+const stations = new Map<string, Station>(
+	seeds.map(([name, symbol, latitude, longitude, age, comment, more]) => [
+		name,
+		{
+			name,
+			heard: start - age * minute,
+			located: start - age * minute,
+			packets: 3,
+			live: true,
+			raw: `${name}>APRS,TCPIP*,qAC,T2TEST:=4850.00N/00220.00E${symbol[1]}${comment}`,
+			position: { latitude, longitude, symbol, comment, ambiguity: 0 },
+			...more
+		}
+	])
+);
+const points: [number, number, number][] = [];
+let connection: Connection = { state: 'off', since: start };
+let revision = 1;
+
+function drive() {
+	const car = stations.get('N0CALL-9')!;
+	const angle = (Date.now() - start) / 60_000;
+	const latitude = 48.86 + 0.05 * Math.sin(angle);
+	const longitude = 2.34 + 0.08 * Math.cos(angle);
+	const now = Date.now();
+	points.push([now, latitude, longitude]);
+	stations.set(car.name, {
+		...car,
+		heard: now,
+		located: now,
+		packets: car.packets + 1,
+		position: { ...car.position!, latitude, longitude, course: 88, speedKmh: 54, altitudeM: 35 }
+	});
+	revision++;
+}
+
+export const simulated: Engine = {
+	load: async () => ({
+		version: 'dev',
+		settings: JSON.parse(localStorage.getItem('settings') ?? '{}')
+	}),
+	save: async ({ settings }) => localStorage.setItem('settings', JSON.stringify(settings)),
+	listen: async ({ on }) => {
+		connection = on
+			? { state: 'connected', server: 'T2TEST', since: Date.now() }
+			: { state: 'off', since: Date.now() };
+	},
+	reconnect: async () => {},
+	changes: async ({ after }) => {
+		if (connection.state === 'connected' && revision % 3 === 0) drive();
+		else revision++;
+		return { revision, connection, stations: after < revision ? [...stations.values()] : [] };
+	},
+	track: async ({ name }) => ({ points: name === 'N0CALL-9' ? points : [] }),
+	clear: async () => stations.clear()
+};

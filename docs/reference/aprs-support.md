@@ -1,6 +1,6 @@
 # APRS support
 
-What the radio engine reads, in `android/engine`. The app shows this data once the feed is connected.
+What the radio engine reads, in `android/engine`.
 
 The base is the [APRS Protocol Reference 1.0.1](https://hamwaves.com/prs/doc/2000.aprs.1.01.pdf), with [reply-acks](http://www.aprs.org/aprs11/replyacks.txt).
 

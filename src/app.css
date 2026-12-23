@@ -7,6 +7,9 @@
 	--line: light-dark(#e5e3df, #484a47);
 	--teal: light-dark(#1d5c6e, #85c1d2);
 	--teal-bg: light-dark(#e1eef2, #2a434b);
+	--good: light-dark(#2c7a45, #7cc492);
+	--warn: light-dark(#b0660b, #e5ab5c);
+	--bad: light-dark(#a5332a, #f0958c);
 	/* Capacitor sets --safe-area-inset-*: some WebView versions report wrong env() values. */
 	--top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
 	--bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
@@ -66,4 +69,63 @@ p {
 	font-family: ui-monospace, monospace;
 	font-size: 14px;
 	overflow-wrap: anywhere;
+}
+
+a {
+	color: var(--teal);
+}
+button,
+input,
+select,
+.button {
+	min-height: 48px;
+	padding: 8px 16px;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: var(--card);
+	color: var(--ink);
+	font: inherit;
+}
+button,
+.button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	color: var(--teal);
+	font-weight: 600;
+	text-decoration: none;
+	cursor: pointer;
+}
+button:disabled {
+	opacity: 0.5;
+}
+.primary {
+	border-color: transparent;
+	background: var(--teal);
+	color: var(--bg);
+}
+.round {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 48px;
+	height: 48px;
+	padding: 0;
+	border: 1px solid var(--line);
+	border-radius: 50%;
+	background: var(--card);
+	color: var(--ink);
+}
+.round svg {
+	width: 22px;
+	height: 22px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.bad {
+	color: var(--bad);
 }

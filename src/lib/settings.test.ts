@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import en from '../locales/en.json' with { type: 'json' };
+import { catalogue, complete, names, valid, type Setting } from './settings.ts';
+
+describe('settings', () => {
+	it.each(names)('%s has a valid default and its texts', (name) => {
+		const setting: Setting = catalogue[name];
+		expect(valid(name, setting.default)).toBe(true);
+		expect(en).toHaveProperty([`settings.${name}`]);
+		expect(en).toHaveProperty([`settings.${name}.hint`]);
+		// Distances have a unit instead of a text.
+		if (setting.type === 'choice' && name !== 'radius') {
+			for (const option of setting.options) {
+				expect(en).toHaveProperty([`settings.${name}.${option}`]);
+			}
+		}
+	});
+
+	it('replaces what is missing, unknown or no longer valid', () => {
+		const settings = complete({ theme: 'pink', radius: 50, port: 0, old: 1, latitude: 48 });
+		expect(settings.theme).toBe('system');
+		expect(settings.radius).toBe(50);
+		expect(settings.port).toBe(14580);
+		expect(settings).not.toHaveProperty('old');
+		expect(settings.latitude).toBeUndefined();
+	});
+
+	it('refuses callsigns that would break the login', () => {
+		for (const good of ['', 'N0CALL', 'N0CALL-7', 'N0CALL-15']) {
+			expect(valid('callsign', good), good).toBe(true);
+		}
+		for (const bad of ['n0call', 'N0', 'N0CALL-', 'N0CALL-123', 'N0CALL pass 1']) {
+			expect(valid('callsign', bad), bad).toBe(false);
+		}
+		expect(valid('filter', 'r/1/2/3\r\nx')).toBe(false);
+	});
+});

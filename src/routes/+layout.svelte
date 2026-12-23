@@ -2,6 +2,7 @@
 	import '../app.css';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { app } from '#lib/app.svelte.ts';
 	import { locale, t } from '#lib/i18n.ts';
 
 	let { children } = $props();
@@ -30,7 +31,19 @@
 	];
 	const here = $derived(sections.find((s) => s.href === page.url.pathname));
 
+	/** During the first run there is nowhere else to go. */
+	const ready = $derived(app.settings.latitude !== undefined);
+	const connection = $derived(app.connection);
+	const retry = $derived(
+		connection.state === 'waiting' ? Math.max(0, Math.ceil((connection.retry - app.now) / 1000)) : 0
+	);
+
 	document.documentElement.lang = locale;
+	$effect(() => {
+		const { theme } = app.settings;
+		document.documentElement.style.colorScheme = theme === 'system' ? 'light dark' : theme;
+	});
+	$effect(() => app.follow());
 </script>
 
 <svelte:head>
@@ -39,34 +52,66 @@
 
 <div class="shell">
 	<main>{@render children()}</main>
-	<nav aria-label={t('nav.label')}>
-		{#each sections as s (s.href)}
-			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved in the list above -->
-			<a href={s.href} aria-current={s === here ? 'page' : undefined}>
-				<svg viewBox="0 0 24 24" aria-hidden="true"><path d={s.icon} /></svg>
-				{s.name}
-			</a>
-		{/each}
-	</nav>
+	{#if ready}
+		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved in the list above -->
+		<a class="link {connection.state}" href={sections[3].href} data-sveltekit-replacestate>
+			<i></i>{t(`link.${connection.state}`, { n: retry })}
+		</a>
+		<nav aria-label={t('nav.label')}>
+			{#each sections as s (s.href)}
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved in the list above -->
+				<a href={s.href} aria-current={s === here ? 'page' : undefined} data-sveltekit-replacestate>
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d={s.icon} /></svg>
+					{s.name}
+				</a>
+			{/each}
+		</nav>
+	{/if}
 </div>
 
 <style>
 	.shell {
 		height: 100%;
 		display: grid;
-		grid-template-rows: minmax(0, 1fr) auto;
+		grid-template-rows: minmax(0, 1fr) auto auto;
 	}
 	main {
+		position: relative;
 		overflow-y: auto;
-		padding: calc(24px + var(--top)) calc(16px + var(--right)) 24px calc(16px + var(--left));
+		padding: calc(16px + var(--top)) calc(16px + var(--right)) 24px calc(16px + var(--left));
+	}
+	/* Always in sight: it says whether the data on the screen is alive. */
+	.link {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+		min-height: 32px;
+		background: var(--card);
+		border-top: 1px solid var(--line);
+		color: var(--soft);
+		font-size: 13px;
+		text-decoration: none;
+	}
+	.link i {
+		width: 9px;
+		height: 9px;
+		border-radius: 50%;
+		background: var(--soft);
+	}
+	.connected i {
+		background: var(--good);
+	}
+	.connecting i,
+	.waiting i {
+		background: var(--warn);
 	}
 	nav {
 		display: flex;
 		background: var(--card);
-		border-top: 1px solid var(--line);
-		padding: 6px calc(4px + var(--right)) calc(6px + var(--bottom)) calc(4px + var(--left));
+		padding: 0 calc(4px + var(--right)) calc(6px + var(--bottom)) calc(4px + var(--left));
 	}
-	a {
+	nav a {
 		flex: 1 1 0;
 		display: flex;
 		flex-direction: column;
@@ -79,7 +124,7 @@
 		font-size: 12px;
 		text-decoration: none;
 	}
-	a[aria-current] {
+	nav a[aria-current] {
 		background: var(--teal-bg);
 		color: var(--teal);
 		font-weight: 600;
@@ -95,20 +140,27 @@
 	}
 	/* Tablets and phones on their side: the sections move to the left. */
 	@media (min-width: 720px) {
-		.shell {
-			grid-template: minmax(0, 1fr) / auto minmax(0, 1fr);
+		.shell:has(nav) {
+			grid-template: minmax(0, 1fr) auto / auto minmax(0, 1fr);
 		}
 		nav {
-			order: -1;
+			grid-area: 1 / 1 / 3 / 2;
 			flex-direction: column;
 			gap: 4px;
 			width: calc(104px + var(--left));
-			border-top: 0;
 			border-right: 1px solid var(--line);
 			padding: calc(12px + var(--top)) 8px calc(12px + var(--bottom)) calc(8px + var(--left));
 		}
-		a {
+		nav a {
 			flex: none;
+		}
+		.shell:has(nav) main {
+			grid-area: 1 / 2;
+			padding-left: 16px;
+		}
+		.link {
+			grid-area: 2 / 2;
+			padding-bottom: var(--bottom);
 		}
 	}
 </style>

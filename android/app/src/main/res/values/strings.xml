@@ -1,7 +1,12 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Callstone</string>
-    <string name="title_activity_main">Callstone</string>
-    <string name="package_name">top.zotti.callstone</string>
-    <string name="custom_url_scheme">top.zotti.callstone</string>
+    <string name="app_name" translatable="false">Callstone</string>
+    <string name="title_activity_main" translatable="false">Callstone</string>
+    <string name="package_name" translatable="false">top.zotti.callstone</string>
+    <string name="custom_url_scheme" translatable="false">top.zotti.callstone</string>
+    <string name="channel_connection">Connection</string>
+    <string name="listening">Listening to APRS-IS</string>
+    <string name="connecting">Connecting to APRS-IS…</string>
+    <string name="waiting">No connection. Callstone keeps trying.</string>
+    <string name="stop">Stop</string>
 </resources>

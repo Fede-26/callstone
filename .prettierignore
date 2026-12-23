@@ -3,3 +3,5 @@ pnpm-lock.yaml
 
 # Native project: Gradle, Kotlin and generated resources.
 /android/
+THIRD_PARTY.md
+static/aprs-symbols/

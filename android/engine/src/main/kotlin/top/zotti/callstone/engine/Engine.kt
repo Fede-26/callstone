@@ -1,11 +1,56 @@
 package top.zotti.callstone.engine
 
-/**
- * Connections, packets and messages. This module does not depend on Android, so its tests run without a phone.
- */
-class Engine {
-    val state: State = State.IDLE
+import top.zotti.callstone.engine.connection.AprsIs
 
-    /** The interface receives these names in lower case, and has one text for each: engine.<name> in src/locales. */
-    enum class State { IDLE }
+/**
+ * Connections and stations. This module does not depend on Android, so its tests run without a phone.
+ */
+class Engine(saved: List<Station> = emptyList(), private val now: () -> Long = System::currentTimeMillis) {
+    val stations = Stations(saved)
+
+    /** Null while Callstone does not listen. */
+    @Volatile
+    var connection: AprsIs.State? = null
+        private set
+
+    /** When [connection] took its value, in milliseconds since 1970. */
+    @Volatile
+    var since = now()
+        private set
+
+    private var settings: AprsIs.Settings? = null
+    private var client: AprsIs? = null
+
+    /** Grows with each client, to ignore what an old one still says while it closes. */
+    @Volatile
+    private var current = 0
+
+    /** Connects with these settings, or stops with null. Does nothing if they are already in use. */
+    @Synchronized
+    fun listen(wanted: AprsIs.Settings?) {
+        if (wanted != settings) connect(wanted)
+    }
+
+    /** Drops the connection and opens a new one at once, for example when the phone moves to another network. */
+    @Synchronized
+    fun reconnect() = connect(settings)
+
+    private fun connect(wanted: AprsIs.Settings?) {
+        val mine = ++current
+        client?.close()
+        client = null
+        settings = wanted
+        become(if (wanted == null) null else AprsIs.State.Connecting)
+        if (wanted == null) return
+        client = AprsIs(
+            wanted,
+            onState = { if (mine == current) become(it) },
+            onPacket = { if (mine == current) stations.hear(it, now()) },
+        )
+    }
+
+    private fun become(state: AprsIs.State?) {
+        since = now()
+        connection = state
+    }
 }

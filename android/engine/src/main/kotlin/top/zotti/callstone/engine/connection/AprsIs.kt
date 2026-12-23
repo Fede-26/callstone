@@ -43,7 +43,7 @@ class AprsIs(
 
     /** Milliseconds. Servers send a comment about every 20 seconds, so a longer [silence] means a dead connection. */
     data class Timing(
-        val connect: Int = 15_000,
+        val connect: Int = 8_000,
         val silence: Int = 60_000,
         val firstRetry: Long = 2_000,
         val longestRetry: Long = 60_000,
@@ -73,17 +73,10 @@ class AprsIs(
 
     private val lock = Object()
     private var closed = false
-    private var hurry = false
     private var socket: Socket? = null
 
     init {
         thread(name = "aprs-is", isDaemon = true) { run() }
-    }
-
-    /** Skips the current wait. To call when the phone finds a network again. */
-    fun retryNow() = synchronized(lock) {
-        hurry = true
-        lock.notifyAll()
     }
 
     override fun close() {
@@ -153,12 +146,11 @@ class AprsIs(
         onState(State.Waiting(milliseconds, reason))
         val end = System.nanoTime() + milliseconds * 1_000_000
         synchronized(lock) {
-            while (!closed && !hurry) {
+            while (!closed) {
                 val left = (end - System.nanoTime()) / 1_000_000
                 if (left <= 0) break
                 lock.wait(left)
             }
-            hurry = false
         }
     }
 
