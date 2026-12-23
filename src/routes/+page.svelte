@@ -9,9 +9,9 @@
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
 	import type * as GeoJSON from 'geojson';
-	import type { ExpressionSpecification, GeoJSONSource, Map } from 'maplibre-gl';
+	import type { ExpressionSpecification, GeoJSONSource, Map as MapLibre } from 'maplibre-gl';
 	import { app } from '#lib/app.svelte.ts';
-	import { crowded, shrink } from '#lib/crowd.ts';
+	import { crowded, fan, leg, offset, shrink, type Slot } from '#lib/crowd.ts';
 	import { engine } from '#lib/engine.ts';
 	import { age, fromCentre } from '#lib/format.ts';
 	import { t } from '#lib/i18n.ts';
@@ -21,7 +21,7 @@
 
 	const { settings } = app;
 	const area = `${settings.latitude} ${settings.longitude} ${settings.radius}`;
-	let map = $state.raw<Map>();
+	let map = $state.raw<MapLibre>();
 	let selected = $state(page.url.searchParams.get('station'));
 	const station = $derived(selected ? app.stations.get(selected) : undefined);
 
@@ -54,15 +54,37 @@
 		};
 	});
 	const count = $derived(features.features.length);
+	const pointOf = (f: (typeof features)['features'][number]) =>
+		f.geometry.coordinates as [number, number];
 
 	/** In quarters, so that a pinch does not compare the stations at each frame. */
 	let zoom = $state(shrink.to);
-	const near = $derived(
-		crowded(
-			features.features.map((f) => f.geometry.coordinates as [number, number]),
-			zoom
+	const near = $derived(crowded(features.features.map(pointOf), zoom));
+
+	/** Where the stations that hide each other go. As text, so that the map loads them again only if it changes. */
+	const arcs = $derived(
+		JSON.stringify(
+			fan(
+				features.features.map((f) => ({ name: f.properties!.name, point: pointOf(f) })),
+				zoom
+			)
 		)
 	);
+	const slots = $derived(new Map((JSON.parse(arcs) as Slot[]).map((s) => [s.name, s])));
+	const placed = $derived.by((): typeof features => ({
+		...features,
+		features: features.features.map((f) => {
+			const slot = slots.get(f.properties!.name);
+			const [x, y] = slot ? offset(slot) : [0, 0];
+			// Under the symbol, or away from the line of its arc. In units of the size of the text.
+			const under = slot && Math.abs(slot.angle) <= 90 ? -2.7 : 1.6;
+			return {
+				...f,
+				properties: { ...f.properties, offset: [x, y], label: [x / 12, y / 12 + under] },
+				geometry: slot ? { type: 'Point', coordinates: slot.centre } : f.geometry
+			};
+		})
+	}));
 
 	function open(container: HTMLElement) {
 		// Without untrack each new packet would build the map again.
@@ -86,7 +108,18 @@
 		};
 	}
 
-	function prepare(map: Map) {
+	/** From an arc to one of its symbols, with a white border to stand out on any map. */
+	function line(ratio: number): ImageData {
+		const [width, height] = [4 * ratio, leg * ratio];
+		const context = new OffscreenCanvas(width, height).getContext('2d')!;
+		context.fillStyle = '#fff';
+		context.fillRect(0, 0, width, height);
+		context.fillStyle = '#1d7f9c';
+		context.fillRect(ratio, 0, 2 * ratio, height);
+		return context.getImageData(0, 0, width, height);
+	}
+
+	function prepare(map: MapLibre) {
 		const ratio = Math.min(3, Math.ceil(devicePixelRatio));
 		map.setMissingStyleImageResolver(async (id) => {
 			const [set, symbol] = id.split(' ');
@@ -103,6 +136,7 @@
 		map.addSource('stations', { type: 'geojson', data: empty, promoteId: 'name' });
 		// The names have their own source: without a network their letters are missing, and the symbols still show.
 		map.addSource('names', { type: 'geojson', data: empty, promoteId: 'name' });
+		map.addSource('arcs', { type: 'geojson', data: empty });
 		map.addSource('selected', { type: 'geojson', data: empty });
 		map.addLayer({
 			id: 'area',
@@ -116,6 +150,33 @@
 			source: 'track',
 			layout: { 'line-join': 'round', 'line-cap': 'round' },
 			paint: { 'line-color': '#c2542d', 'line-width': 4, 'line-opacity': 0.85 }
+		});
+		// A picture of the line, turned, instead of a line: it keeps its length while the user zooms.
+		map.addImage('leg', line(ratio), { pixelRatio: ratio });
+		map.addLayer({
+			id: 'legs',
+			type: 'symbol',
+			source: 'arcs',
+			layout: {
+				'icon-image': 'leg',
+				'icon-anchor': 'bottom',
+				'icon-rotate': ['get', 'angle'],
+				'icon-size': ['/', ['get', 'radius'], leg],
+				'icon-allow-overlap': true,
+				// Otherwise the names close to a line would disappear.
+				'icon-ignore-placement': true
+			}
+		});
+		map.addLayer({
+			id: 'pins',
+			type: 'circle',
+			source: 'arcs',
+			paint: {
+				'circle-color': '#1d7f9c',
+				'circle-radius': 4,
+				'circle-stroke-color': '#fff',
+				'circle-stroke-width': 1.5
+			}
 		});
 		const readZoom = () => (zoom = Math.round(map.getZoom() * 4) / 4);
 		readZoom();
@@ -149,6 +210,7 @@
 			layout: {
 				'icon-image': ['get', 'icon'],
 				'icon-size': ['interpolate', ['linear'], ['zoom'], shrink.from, shrink.least, shrink.to, 1],
+				'icon-offset': ['get', 'offset'],
 				'icon-allow-overlap': true,
 				'symbol-sort-key': ['get', 'order']
 			},
@@ -164,7 +226,7 @@
 					'text-field': ['get', 'name'],
 					'text-font': ['Noto Sans Regular'],
 					'text-size': 12,
-					'text-offset': [0, 1.6],
+					'text-offset': ['get', 'label'],
 					'text-anchor': 'top'
 				},
 				paint: {
@@ -180,7 +242,13 @@
 			id: 'selected',
 			type: 'symbol',
 			source: 'selected',
-			layout: { 'icon-image': ['get', 'icon'], 'icon-allow-overlap': true }
+			layout: {
+				'icon-image': ['get', 'icon'],
+				'icon-offset': ['get', 'offset'],
+				'icon-allow-overlap': true,
+				// Otherwise it would hide its own name.
+				'icon-ignore-placement': true
+			}
 		});
 		map.on('click', ({ point }) => {
 			const { x, y } = point;
@@ -193,21 +261,36 @@
 				{ layers: ['dots', 'stations'] }
 			);
 			// Among many dots, the one closest to the finger.
-			const far = ({ geometry }: (typeof near)[number]) =>
-				map.project((geometry as GeoJSON.Point).coordinates as [number, number]).dist(point);
+			const far = ({ geometry, properties }: (typeof near)[number]) => {
+				const at = map.project((geometry as GeoJSON.Point).coordinates as [number, number]);
+				const slot = slots.get(properties.name);
+				const [dx, dy] = slot ? offset(slot) : [0, 0];
+				return Math.hypot(at.x + dx - x, at.y + dy - y);
+			};
 			selected = near.sort((a, b) => far(a) - far(b))[0]?.properties.name ?? null;
 		});
 	}
 
 	$effect(() => {
-		map?.getSource<GeoJSONSource>('stations')?.setData(features);
-		map?.getSource<GeoJSONSource>('names')?.setData(features);
+		map?.getSource<GeoJSONSource>('stations')?.setData(placed);
+		map?.getSource<GeoJSONSource>('names')?.setData(placed);
 	});
 	$effect(() => {
-		const feature = features.features.filter((f) => f.properties!.name === selected);
+		const feature = placed.features.filter((f) => f.properties!.name === selected);
 		map
 			?.getSource<GeoJSONSource>('selected')
 			?.setData({ type: 'FeatureCollection', features: feature });
+	});
+
+	$effect(() => {
+		map?.getSource<GeoJSONSource>('arcs')?.setData({
+			type: 'FeatureCollection',
+			features: [...slots.values()].map(({ centre, angle, radius }) => ({
+				type: 'Feature',
+				properties: { angle, radius },
+				geometry: { type: 'Point', coordinates: centre }
+			}))
+		});
 	});
 
 	/** Whether each station is a dot, as the map knows it. */

@@ -15,6 +15,10 @@ const seeds: [string, string, number, number, number, string, Partial<Station>?]
 	['N5CALL-5', '/M', 48.89, 2.47, 8, ''],
 	['N6CALL', '/m', 48.82, 2.36, 18, ''],
 	['438.925-R', '/r', 48.9, 2.2, 9, 'T123 -760', { sender: 'N0CALL' }],
+	// In the same place, or nearly.
+	['N6CALL-1', '/_', 48.82, 2.36, 22, 'Weather'],
+	['N6CALL-10', 'L&', 48.82, 2.36, 4, 'LoRa iGate'],
+	['N5CALL', '/-', 48.8902, 2.4702, 15, 'QTH'],
 	['RALLY 1', '\\c', 48.86, 2.4, 6, 'Meeting point', { sender: 'N0CALL' }]
 ];
 const stations = new Map<string, Station>(
