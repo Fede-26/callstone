@@ -1,6 +1,7 @@
 package top.zotti.callstone
 
 import org.json.JSONObject
+import top.zotti.callstone.engine.Message
 import top.zotti.callstone.engine.Station
 import top.zotti.callstone.engine.connection.AprsIs
 import top.zotti.callstone.engine.protocol.MicE
@@ -53,6 +54,27 @@ private fun positionFrom(json: JSONObject) = Position(
     status = json.text("status")?.let(MicE.Status::valueOf),
 )
 
+fun Message.toJson(): JSONObject = JSONObject()
+    .put("id", id)
+    .put("peer", peer)
+    .put("text", text)
+    .putOpt("number", number)
+    .put("time", time)
+    .put("state", state.name.lowercase())
+    .put("attempts", attempts)
+    .put("next", next)
+
+fun messageFrom(json: JSONObject) = Message(
+    id = json.getLong("id"),
+    peer = json.getString("peer"),
+    text = json.getString("text"),
+    number = json.text("number"),
+    time = json.getLong("time"),
+    state = Message.State.valueOf(json.getString("state").uppercase()),
+    attempts = json.getInt("attempts"),
+    next = json.getLong("next"),
+)
+
 private fun JSONObject.text(key: String) = if (has(key)) getString(key) else null
 
 private fun JSONObject.number(key: String) = if (has(key)) getDouble(key) else null
@@ -63,7 +85,7 @@ fun AprsIs.State?.toJson(since: Long): JSONObject {
     return when (this) {
         null, AprsIs.State.Closed -> json.put("state", "off")
         AprsIs.State.Connecting -> json.put("state", "connecting")
-        is AprsIs.State.Connected -> json.put("state", "connected").put("server", server)
+        is AprsIs.State.Connected -> json.put("state", "connected").put("server", server).put("verified", verified)
         is AprsIs.State.Waiting -> json.put("state", "waiting").put("reason", reason.name.lowercase()).put("retry", since + milliseconds)
     }
 }

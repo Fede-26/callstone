@@ -1,4 +1,4 @@
-import { registerPlugin } from '@capacitor/core';
+import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 
 /** Times are in milliseconds since 1970. Missing values are unknown. See Json.kt. */
 export type Position = {
@@ -27,26 +27,68 @@ export type Station = {
 };
 export type Connection = { since: number } & (
 	| { state: 'off' | 'connecting' }
-	| { state: 'connected'; server: string }
+	/** The server passes on our packets only if it is verified. */
+	| { state: 'connected'; server: string; verified: boolean }
 	| { state: 'waiting'; reason: 'unreachable' | 'lost' | 'refused'; retry: number }
 );
-export type Changes = { revision: number; connection: Connection; stations: Station[] };
+/** Received: unread, read. Written: the others, see Messages.kt. */
+export type Message = {
+	id: number;
+	peer: string;
+	text: string;
+	time: number;
+	attempts: number;
+	state:
+		'unread' | 'read' | 'queued' | 'sent' | 'delivered' | 'rejected' | 'unanswered' | 'expired';
+};
+export type Changes = {
+	revision: number;
+	connection: Connection;
+	stations: Station[];
+	messageRevision: number;
+	messages: Message[];
+	/** When the position left the last time. */
+	beaconSent?: number;
+};
 
 export type LogLine = { time: number; text: string };
 
 /** The Kotlin side of the app: see EnginePlugin.kt. */
 export interface Engine {
-	load(): Promise<{ version: string; settings: Record<string, unknown> }>;
+	/** [passcode] only says whether there is one. */
+	load(): Promise<{ version: string; settings: Record<string, unknown>; passcode: boolean }>;
 	save(options: { settings: Record<string, unknown> }): Promise<void>;
 	listen(options: { on: boolean }): Promise<void>;
 	reconnect(): Promise<void>;
-	/** The stations that changed after a revision, or all of them from 0. */
-	changes(options: { after: number }): Promise<Changes>;
+	/** What changed after a revision, or everything from 0. */
+	changes(options: { after: number; afterMessages: number }): Promise<Changes>;
 	/** Points as [time, latitude, longitude], from the oldest. */
 	track(options: { name: string }): Promise<{ points: [number, number, number][] }>;
 	clear(): Promise<void>;
 	/** The last events of the connections, from the oldest. */
 	log(): Promise<{ lines: LogLine[] }>;
+	/** Without a value, forgets the passcode. */
+	passcode(options: { value?: number }): Promise<void>;
+	/** Queues a message. The engine sends it, and repeats it until the acknowledgement. */
+	write(options: { to: string; text: string }): Promise<void>;
+	retry(options: { id: number }): Promise<void>;
+	read(options: { peer: string }): Promise<void>;
+	deleteConversation(options: { peer: string }): Promise<void>;
+	/** Asks for the exact position, also with the screen off. */
+	allowLocation(): Promise<{ allowed: boolean }>;
+	/** Whether Android lets the app work with the screen off. With [ask], it first asks the user. */
+	battery(options: { ask: boolean }): Promise<{ unrestricted: boolean }>;
+	/** Sends the position once, without [hidden] digits. False if the server does not accept packets now. */
+	locate(options: {
+		latitude: number;
+		longitude: number;
+		hidden: number;
+	}): Promise<{ sent: boolean }>;
+	/** The user tapped the notification of a message. */
+	addListener(
+		event: 'conversation',
+		listener: (data: { peer: string }) => void
+	): Promise<PluginListenerHandle>;
 }
 
 export const engine = registerPlugin<Engine>('Engine', {

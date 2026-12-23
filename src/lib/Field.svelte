@@ -3,6 +3,7 @@
 	import { distance } from './format.ts';
 	import { has, t, type Key } from './i18n.ts';
 	import Select from './Select.svelte';
+	import { describe } from './symbols.ts';
 	import { catalogue, valid, type Name, type Setting } from './settings.ts';
 
 	let { name }: { name: Name } = $props();
@@ -26,7 +27,9 @@
 
 	function option(o: string | number) {
 		const key = `settings.${name}.${o}`;
-		return name === 'radius' ? distance(Number(o)) : has(key) ? t(key) : String(o);
+		if (name === 'radius') return distance(Number(o));
+		if (name === 'beaconSymbol' && o !== 'auto') return describe(String(o)).name;
+		return has(key) ? t(key) : String(o);
 	}
 </script>
 

@@ -92,3 +92,23 @@ export function circle(latitude: number, longitude: number, km: number): GeoJSON
 	});
 	return { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } };
 }
+
+/** The area that the others see when the position hides some digits: the engine cuts them in the same way. */
+export function cell(latitude: number, longitude: number, hidden: number): GeoJSON.Feature {
+	// In degrees: a tenth of a minute, a minute, ten minutes. An exact position has no area.
+	const side = [0, 0.1, 1, 10][hidden] / 60;
+	const edges = (value: number) => {
+		const near = side ? Math.floor(Math.abs(value) / side) * side : Math.abs(value);
+		return [near, near + side].map((edge) => (value < 0 ? -edge : edge));
+	};
+	const [y1, y2] = edges(latitude);
+	const [x1, x2] = edges(longitude);
+	const ring = [
+		[x1, y1],
+		[x2, y1],
+		[x2, y2],
+		[x1, y2],
+		[x1, y1]
+	];
+	return { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } };
+}

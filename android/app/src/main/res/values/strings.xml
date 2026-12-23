@@ -5,8 +5,12 @@
     <string name="package_name" translatable="false">top.zotti.callstone</string>
     <string name="custom_url_scheme" translatable="false">top.zotti.callstone</string>
     <string name="channel_connection">Connection</string>
+    <string name="channel_messages">Messages</string>
     <string name="listening">Listening to APRS-IS</string>
     <string name="connecting">Connecting to APRS-IS…</string>
     <string name="waiting">No connection. Callstone keeps trying.</string>
     <string name="stop">Stop</string>
+    <string name="position_on">Position on, not sent yet</string>
+    <string name="position_sent">Position sent at %1$s</string>
+    <string name="position_paused">Position paused: open Callstone to resume</string>
 </resources>

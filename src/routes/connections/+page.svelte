@@ -4,7 +4,7 @@
 	import { engine } from '#lib/engine.ts';
 	import { age, coordinates, distance } from '#lib/format.ts';
 	import Header from '#lib/Header.svelte';
-	import { t } from '#lib/i18n.ts';
+	import { t, type Key } from '#lib/i18n.ts';
 
 	const c = $derived(app.connection);
 	const s = $derived(app.settings);
@@ -44,7 +44,15 @@
 			})}
 		{/if}
 	</p>
-	<p class="soft">{t('connections.receiveOnly')}</p>
+	<p class="soft">
+		{#if c.state === 'connected' && c.verified}
+			{t('connections.verified', { callsign: s.callsign })}
+		{:else if c.state === 'connected' && s.callsign && app.passcode && s.transmit}
+			{t('connections.notVerified', { callsign: s.callsign })}
+		{:else if !s.callsign || !app.passcode || !s.transmit}
+			{t('connections.receiveOnly')}
+		{/if}
+	</p>
 	<div>
 		{#if c.state === 'off'}
 			<button class="primary" disabled={busy} onclick={() => run(engine.listen({ on: true }))}>
@@ -62,6 +70,22 @@
 		{/if}
 		<a class="button" href={resolve('/area')}>{t('connections.change')}</a>
 	</div>
+</section>
+
+<section class="card">
+	<h2>{t('beacon.title')}</h2>
+	<p class="soft">
+		{#if s.beacon.mode === 'off'}
+			{t('beacon.state.off')}
+		{:else}
+			{t('beacon.state.on', {
+				mode: t(`beacon.${s.beacon.mode}`),
+				precision: t(`beacon.precision.${s.beacon.hidden[s.beacon.mode]}` as Key)
+			})}
+			{#if app.beaconSent}{t('beacon.sent', { age: age(app.beaconSent) })}{/if}
+		{/if}
+	</p>
+	<div><a class="button" href={resolve('/beacon')}>{t('beacon.open')}</a></div>
 </section>
 
 <section class="card">

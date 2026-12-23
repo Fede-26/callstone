@@ -3,6 +3,7 @@
 	import { app } from '#lib/app.svelte.ts';
 	import Field from '#lib/Field.svelte';
 	import Header from '#lib/Header.svelte';
+	import Passcode from '#lib/Passcode.svelte';
 	import { t, type Key } from '#lib/i18n.ts';
 	import { catalogue, names, pages, type Setting } from '#lib/settings.ts';
 
@@ -15,6 +16,9 @@
 	});
 	const plain = (page: string) => all.filter((s) => s.page === page && !s.advanced);
 	const advanced = (page: string) => all.filter((s) => s.page === page && s.advanced);
+	const passcode = $derived(
+		`${t('passcode.title')} ${t('passcode.hint')}`.toLowerCase().includes(words)
+	);
 	const found = $derived(all.filter(({ text }) => text.toLowerCase().includes(words)));
 
 	function clear() {
@@ -36,15 +40,18 @@
 		{#each found as { name } (name)}
 			<Field {name} />
 		{:else}
-			<p class="soft">{t('settings.none')}</p>
+			{#if !passcode}<p class="soft">{t('settings.none')}</p>{/if}
 		{/each}
+		{#if passcode}<Passcode />{/if}
 	</section>
 {:else}
 	{#each pages as page (page)}
 		<section class="card">
 			<h2>{t(`settings.page.${page}`)}</h2>
 			{#each plain(page) as { name } (name)}<Field {name} />{/each}
-			{#if page === 'appearance'}
+			{#if page === 'station'}
+				<Passcode />
+			{:else if page === 'appearance'}
 				<a class="button" href={resolve('/legend')}>{t('legend.title')}</a>
 			{:else if page === 'connection'}
 				<a class="button" href={resolve('/area')}>{t('connections.change')}</a>

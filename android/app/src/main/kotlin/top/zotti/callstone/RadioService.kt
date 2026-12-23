@@ -1,5 +1,6 @@
 package top.zotti.callstone
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -7,17 +8,25 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.location.LocationManager
 import android.net.ConnectivityManager
 import android.net.Network
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
+import android.text.format.DateFormat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import androidx.core.location.LocationListenerCompat
+import top.zotti.callstone.engine.Beacon
+import top.zotti.callstone.engine.Fix
 import top.zotti.callstone.engine.connection.AprsIs
+import java.util.Date
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
@@ -27,7 +36,7 @@ class RadioService : Service() {
     private lateinit var radio: Radio
     private lateinit var worker: ScheduledExecutorService
     private val main = Handler(Looper.getMainLooper())
-    private var shown = 0
+    private var shown: Pair<Int, String?>? = null
     private var network: Network? = null
 
     private val networks = object : ConnectivityManager.NetworkCallback() {
@@ -42,27 +51,60 @@ class RadioService : Service() {
         override fun onLost(network: Network) = radio.engine.log.add("Network $network lost")
     }
 
+    private lateinit var locations: LocationManager
+    private lateinit var awake: PowerManager.WakeLock
+
+    /** How often the GPS works, in milliseconds. Null while it is off. */
+    private var pace: Long? = null
+
+    /** Whether the service may use the GPS with the app in the background. */
+    private var located = false
+
+    private val listener = LocationListenerCompat { location ->
+        radio.engine.beacons.fix = Fix(
+            location.latitude,
+            location.longitude,
+            // Not the time of the satellites: the engine compares it with the clock of the phone.
+            System.currentTimeMillis(),
+            if (location.hasAccuracy()) location.accuracy.toDouble() else 0.0,
+            location.speed * 3.6,
+            if (location.hasBearing()) location.bearing.toInt() else null,
+        )
+        // With the screen off the processor stops again after this call, before the other thread sends the position.
+        awake.acquire(AWAKE_MILLISECONDS)
+        worker.execute { radio.engine.transmit() }
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         radio = Radio.get(this)
+        locations = getSystemService(LocationManager::class.java)
+        awake = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "callstone:position")
+        awake.setReferenceCounted(false)
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CHANNEL, getString(R.string.channel_connection), NotificationManager.IMPORTANCE_LOW),
         )
         worker = Executors.newSingleThreadScheduledExecutor()
         worker.scheduleWithFixedDelay({ radio.save() }, SAVE_SECONDS, SAVE_SECONDS, TimeUnit.SECONDS)
+        worker.scheduleWithFixedDelay({ radio.engine.transmit() }, SEND_SECONDS, SEND_SECONDS, TimeUnit.SECONDS)
         getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(networks)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == STOP) radio.listening = false
         val feed = radio.feed()
+        val beacon = radio.beacon()
+        located = beacon != null && beacon.mode != Beacon.Mode.FIXED && allowed()
         // Android wants the notification even from a service that is about to stop.
-        if (!show(R.string.connecting) || feed == null || !radio.listening) {
+        radio.engine.beacons.plan = beacon.takeIf { feed != null && radio.listening }
+        if (!show() || feed == null || !radio.listening) {
+            radio.engine.beacons.plan = null
             radio.engine.listen(null)
             stopSelf()
             return START_NOT_STICKY
         }
+        follow(beacon)
         radio.engine.listen(feed)
         main.removeCallbacksAndMessages(null)
         refresh()
@@ -72,40 +114,90 @@ class RadioService : Service() {
     override fun onDestroy() {
         main.removeCallbacksAndMessages(null)
         getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(networks)
+        follow(null)
+        radio.engine.beacons.plan = null
         radio.engine.listen(null)
         worker.execute { radio.save() }
         worker.shutdown()
     }
 
-    /** Aligns the notification with the connection. */
+    private fun allowed() =
+        ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    /** Turns the GPS on or off, as the beacon needs. */
+    private fun follow(beacon: Beacon?) {
+        val wanted = when (beacon?.mode) {
+            Beacon.Mode.WALK -> WALK_MILLISECONDS
+            Beacon.Mode.CAR -> CAR_MILLISECONDS
+            else -> null
+        }.takeIf { located }
+        if (wanted == pace) return
+        locations.removeUpdates(listener)
+        pace = null
+        if (wanted == null) return
+        try {
+            locations.requestLocationUpdates(LocationManager.GPS_PROVIDER, wanted, 0f, listener, Looper.getMainLooper())
+            pace = wanted
+        } catch (e: SecurityException) {
+            radio.engine.log.add("No access to the GPS: $e")
+        } catch (e: IllegalArgumentException) {
+            radio.engine.log.add("No GPS: $e")
+        }
+    }
+
+    /** Aligns the notification with the connection and the position. */
     private fun refresh() {
-        val text = when (radio.engine.connection) {
+        if (texts() != shown) show()
+        main.postDelayed(::refresh, REFRESH_MILLISECONDS)
+    }
+
+    private fun texts(): Pair<Int, String?> {
+        val title = when (radio.engine.connection) {
             is AprsIs.State.Connected -> R.string.listening
             is AprsIs.State.Waiting -> R.string.waiting
             else -> R.string.connecting
         }
-        if (text != shown) show(text)
-        main.postDelayed(::refresh, REFRESH_MILLISECONDS)
+        val beacon = radio.engine.beacons.plan ?: return title to null
+        val sent = radio.engine.beacons.sent
+        val text = when {
+            beacon.mode != Beacon.Mode.FIXED && pace == null && shown != null -> getString(R.string.position_paused)
+            sent == null -> getString(R.string.position_on)
+            else -> getString(R.string.position_sent, DateFormat.getTimeFormat(this).format(Date(sent)))
+        }
+        return title to text
     }
 
     /** False if Android refuses, as it can when it restarts the service in the background. */
-    private fun show(text: Int): Boolean = try {
-        val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
-        ServiceCompat.startForeground(this, NOTIFICATION, notification(text), type)
-        shown = text
-        true
-    } catch (_: IllegalStateException) {
-        false
+    private fun show(): Boolean {
+        val texts = texts()
+        val radioType = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
+        val gpsType = if (located && Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0
+        val start = { type: Int -> ServiceCompat.startForeground(this, NOTIFICATION, notification(texts), type) }
+        try {
+            try {
+                start(radioType or gpsType)
+            } catch (e: SecurityException) {
+                // Only an app on the screen may start to use the GPS. The connection can still go on.
+                radio.engine.log.add("Android does not allow the GPS now: $e")
+                located = false
+                start(radioType)
+            }
+        } catch (_: IllegalStateException) {
+            return false
+        }
+        shown = texts
+        return true
     }
 
-    private fun notification(text: Int): Notification {
+    private fun notification(texts: Pair<Int, String?>): Notification {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val stop = PendingIntent.getService(
             this, 0, Intent(this, RadioService::class.java).setAction(STOP), PendingIntent.FLAG_IMMUTABLE,
         )
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(getString(text))
+            .setContentTitle(getString(texts.first))
+            .setContentText(texts.second)
             .setContentIntent(open)
             .addAction(0, getString(R.string.stop), stop)
             .setOngoing(true)
@@ -117,7 +209,11 @@ class RadioService : Service() {
         private const val CHANNEL = "connection"
         private const val NOTIFICATION = 1
         private const val SAVE_SECONDS = 15L
+        private const val SEND_SECONDS = 5L
         private const val REFRESH_MILLISECONDS = 3000L
+        private const val WALK_MILLISECONDS = 60_000L
+        private const val CAR_MILLISECONDS = 3000L
+        private const val AWAKE_MILLISECONDS = 10_000L
 
         /** Starts listening, or applies new settings. Only while the app is on the screen. */
         fun start(context: Context) = ContextCompat.startForegroundService(context, Intent(context, RadioService::class.java))

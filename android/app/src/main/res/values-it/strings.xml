@@ -1,8 +1,12 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="channel_connection">Collegamento</string>
+    <string name="channel_messages">Messaggi</string>
     <string name="listening">In ascolto su APRS-IS</string>
     <string name="connecting">Collegamento ad APRS-IS…</string>
     <string name="waiting">Nessun collegamento. Callstone continua a provare.</string>
     <string name="stop">Ferma</string>
+    <string name="position_on">Posizione attiva, non ancora inviata</string>
+    <string name="position_sent">Posizione inviata alle %1$s</string>
+    <string name="position_paused">Posizione in pausa: apri Callstone per riprendere</string>
 </resources>

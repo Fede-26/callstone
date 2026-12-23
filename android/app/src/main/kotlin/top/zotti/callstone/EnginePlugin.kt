@@ -1,21 +1,33 @@
 package top.zotti.callstone
 
 import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
+import androidx.activity.result.ActivityResult
 import com.getcapacitor.JSObject
 import com.getcapacitor.PermissionState
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
+import com.getcapacitor.annotation.ActivityCallback
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
 import org.json.JSONArray
+import top.zotti.callstone.engine.Beacon
+import top.zotti.callstone.engine.Fix
 
 /** The only way between the interface and the radio engine: its TypeScript side is src/lib/engine.ts. */
 @CapacitorPlugin(
     name = "Engine",
-    permissions = [Permission(strings = [Manifest.permission.POST_NOTIFICATIONS], alias = "notifications")],
+    permissions = [
+        Permission(strings = [Manifest.permission.POST_NOTIFICATIONS], alias = "notifications"),
+        Permission(strings = [Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION], alias = "location"),
+    ],
 )
 class EnginePlugin : Plugin() {
     private lateinit var radio: Radio
@@ -23,10 +35,65 @@ class EnginePlugin : Plugin() {
     override fun load() {
         radio = Radio.get(context)
         if (radio.listening) RadioService.start(context)
+        open(activity.intent)
+    }
+
+    override fun handleOnNewIntent(intent: Intent) = open(intent)
+
+    override fun handleOnResume() {
+        radio.notifier.quiet = true
+    }
+
+    override fun handleOnPause() {
+        radio.notifier.quiet = false
+    }
+
+    /** After a tap on the notification of a message. The event waits for the interface, which may still be starting. */
+    private fun open(intent: Intent) {
+        val peer = intent.getStringExtra(Notifier.PEER) ?: return
+        // Android gives the same intent again when it recreates the activity.
+        intent.removeExtra(Notifier.PEER)
+        notifyListeners("conversation", JSObject().put("peer", peer), true)
     }
 
     @PluginMethod
-    fun load(call: PluginCall) = call.resolve(JSObject().put("version", radio.version).put("settings", radio.settings))
+    fun load(call: PluginCall) = call.resolve(
+        JSObject().put("version", radio.version).put("settings", radio.settings).put("passcode", radio.passcode.exists),
+    )
+
+    /** Without a value, forgets the passcode. */
+    @PluginMethod
+    fun passcode(call: PluginCall) {
+        radio.passcode.value = call.getInt("value")
+        if (radio.listening) RadioService.start(context)
+        call.resolve()
+    }
+
+    @PluginMethod
+    fun write(call: PluginCall) = try {
+        radio.engine.write(call.getString("to").orEmpty(), call.getString("text").orEmpty())
+        call.resolve()
+    } catch (e: IllegalArgumentException) {
+        call.reject(e.message)
+    }
+
+    @PluginMethod
+    fun retry(call: PluginCall) {
+        radio.engine.retry(call.data.optLong("id"))
+        call.resolve()
+    }
+
+    @PluginMethod
+    fun read(call: PluginCall) {
+        radio.read(call.getString("peer").orEmpty())
+        call.resolve()
+    }
+
+    @PluginMethod
+    fun deleteConversation(call: PluginCall) {
+        radio.deleteConversation(call.getString("peer").orEmpty())
+        call.resolve()
+    }
 
     @PluginMethod
     fun save(call: PluginCall) {
@@ -56,6 +123,44 @@ class EnginePlugin : Plugin() {
         call.resolve()
     }
 
+    /** Asks for the exact position, which walking and driving need. */
+    @PluginMethod
+    fun allowLocation(call: PluginCall) =
+        if (getPermissionState("location") == PermissionState.GRANTED) locationAnswer(call)
+        else requestPermissionForAlias("location", call, "locationAnswer")
+
+    @PermissionCallback
+    private fun locationAnswer(call: PluginCall) =
+        call.resolve(JSObject().put("allowed", getPermissionState("location") == PermissionState.GRANTED))
+
+    /** Whether Android lets Callstone work with the screen off. With [ask], it first asks the user. */
+    @SuppressLint("BatteryLife") // The app works in the background only because the user turned the position on.
+    @PluginMethod
+    fun battery(call: PluginCall) {
+        if (call.getBoolean("ask") != true || unrestricted()) return batteryAnswer(call, null)
+        val question = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}"))
+        startActivityForResult(call, question, "batteryAnswer")
+    }
+
+    @ActivityCallback
+    private fun batteryAnswer(call: PluginCall?, @Suppress("UNUSED_PARAMETER") result: ActivityResult?) {
+        call?.resolve(JSObject().put("unrestricted", unrestricted()))
+    }
+
+    private fun unrestricted() =
+        context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
+
+    /** Sends the position once, now. */
+    @PluginMethod
+    fun locate(call: PluginCall) {
+        val latitude = call.data.optDouble("latitude")
+        val longitude = call.data.optDouble("longitude")
+        // The symbol of who is there with a phone, unless the user chose one.
+        val beacon = radio.beacon(Beacon.Mode.WALK, call.getInt("hidden") ?: -1, latitude, longitude)
+        if (beacon == null || latitude.isNaN() || longitude.isNaN()) return call.reject("Incomplete position")
+        call.resolve(JSObject().put("sent", radio.engine.locate(beacon, Fix(latitude, longitude, System.currentTimeMillis()))))
+    }
+
     @PluginMethod
     fun reconnect(call: PluginCall) {
         radio.engine.reconnect()
@@ -66,11 +171,16 @@ class EnginePlugin : Plugin() {
     fun changes(call: PluginCall) {
         // Not call.getLong: it ignores the numbers that fit in an Int.
         val changes = radio.engine.stations.changes(call.data.optLong("after"))
+        val messages = radio.engine.messages.changes(call.data.optLong("afterMessages"))
         call.resolve(
             JSObject()
                 .put("revision", changes.revision)
                 .put("connection", radio.engine.connection.toJson(radio.engine.since))
-                .put("stations", JSONArray(changes.stations.map { it.toJson() })),
+                .put("stations", JSONArray(changes.stations.map { it.toJson() }))
+                .put("messageRevision", messages.revision)
+                .put("messages", JSONArray(messages.messages.map { it.toJson() }))
+                // Left out until the first position leaves.
+                .apply { putOpt("beaconSent", radio.engine.beacons.sent) },
         )
     }
 

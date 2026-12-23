@@ -3,7 +3,10 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { Capacitor, SystemBars, type SystemBarsStyle } from '@capacitor/core';
+	import { goto } from '$app/navigation';
 	import { app } from '#lib/app.svelte.ts';
+	import { engine } from '#lib/engine.ts';
+	import { age } from '#lib/format.ts';
 	import { locale, t } from '#lib/i18n.ts';
 
 	let { children } = $props();
@@ -48,6 +51,21 @@
 		if (Capacitor.isNativePlatform()) SystemBars.setStyle({ style });
 	});
 	$effect(() => app.follow());
+	$effect(() => {
+		const listener = engine.addListener('conversation', ({ peer }) =>
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved, with a parameter
+			goto(`${resolve('/conversation')}?with=${encodeURIComponent(peer)}`)
+		);
+		return () => listener.then((l) => l.remove());
+	});
+	/** Whoever sends their position must always see it. */
+	const sending = $derived(
+		app.settings.beacon.mode !== 'off' &&
+			app.settings.transmit &&
+			app.passcode &&
+			connection.state !== 'off'
+	);
+	const unread = $derived([...app.messages.values()].filter((m) => m.state === 'unread').length);
 </script>
 
 <svelte:head>
@@ -59,7 +77,9 @@
 	{#if ready}
 		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved in the list above -->
 		<a class="link {connection.state}" href={sections[3].href} data-sveltekit-replacestate>
-			<i></i>{t(`link.${connection.state}`, { n: retry })}
+			<i></i>{t(`link.${connection.state}`, {
+				n: retry
+			})}{#if sending}{` · ${app.beaconSent ? t('link.beacon', { age: age(app.beaconSent) }) : t('link.beacon.on')}`}{/if}
 		</a>
 		<nav aria-label={t('nav.label')}>
 			{#each sections as s (s.href)}
@@ -67,6 +87,9 @@
 				<a href={s.href} aria-current={s === here ? 'page' : undefined} data-sveltekit-replacestate>
 					<svg viewBox="0 0 24 24" aria-hidden="true"><path d={s.icon} /></svg>
 					{s.name}
+					{#if s === sections[2] && unread}
+						<i aria-label={t('messages.unread', { n: unread })}>{unread}</i>
+					{/if}
 				</a>
 			{/each}
 		</nav>
@@ -116,6 +139,7 @@
 		padding: 0 calc(4px + var(--right)) calc(6px + var(--bottom)) calc(4px + var(--left));
 	}
 	nav a {
+		position: relative;
 		flex: 1 1 0;
 		display: flex;
 		flex-direction: column;
@@ -127,6 +151,21 @@
 		color: var(--soft);
 		font-size: 12px;
 		text-decoration: none;
+	}
+	nav i {
+		position: absolute;
+		top: 2px;
+		left: calc(50% + 6px);
+		min-width: 18px;
+		padding: 0 5px;
+		border-radius: 9px;
+		background: var(--teal);
+		color: var(--bg);
+		font-size: 11px;
+		font-style: normal;
+		font-weight: 600;
+		line-height: 18px;
+		text-align: center;
 	}
 	nav a[aria-current] {
 		background: var(--teal-bg);

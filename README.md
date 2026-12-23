@@ -4,8 +4,8 @@ An open-source APRS client for Android, for licensed amateur radio operators.
 
 ## Status
 
-Early development. Callstone receives APRS-IS and shows the stations on a map and in a list, also with the screen off. It does not transmit
-yet. Messages, beacons and TNCs come next.
+Early development. Callstone receives APRS-IS and shows the stations on a map and in a list. It exchanges messages and sends your
+position, also with the screen off. TNCs come next.
 
 ## Goals
 
@@ -21,6 +21,9 @@ See [`docs/`](docs/README.md), organised with [Diátaxis](https://diataxis.fr/).
 ## Before you transmit
 
 You need an amateur radio licence to transmit. Your callsign, position and messages are public on APRS.
+
+Callstone transmits only after you enter your APRS-IS passcode. It sends your position only after you turn that on and choose its
+precision. One switch in the settings stops every transmission.
 
 ## Licence
 

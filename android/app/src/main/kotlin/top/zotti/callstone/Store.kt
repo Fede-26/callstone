@@ -6,11 +6,12 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import org.json.JSONArray
 import org.json.JSONObject
+import top.zotti.callstone.engine.Message
 import top.zotti.callstone.engine.Station
 import kotlin.math.abs
 
-/** Stations and tracks on the phone, to find them again at the next start. */
-class Store(context: Context) : SQLiteOpenHelper(context, "callstone.db", null, 1) {
+/** Stations, tracks and messages on the phone, to find them again at the next start. */
+class Store(context: Context) : SQLiteOpenHelper(context, "callstone.db", null, 2) {
     /** The last point of each track, to add a new one only after a movement. */
     private val last = HashMap<String, Pair<Double, Double>>()
 
@@ -20,9 +21,41 @@ class Store(context: Context) : SQLiteOpenHelper(context, "callstone.db", null, 
             "CREATE TABLE track (name TEXT NOT NULL, time INTEGER NOT NULL, latitude REAL NOT NULL, longitude REAL NOT NULL, " +
                 "PRIMARY KEY (name, time)) WITHOUT ROWID",
         )
+        createMessages(db)
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = createMessages(db)
+
+    private fun createMessages(db: SQLiteDatabase) =
+        db.execSQL("CREATE TABLE messages (id INTEGER PRIMARY KEY, peer TEXT NOT NULL, data TEXT NOT NULL)")
+
+    @Synchronized
+    fun loadMessages(): List<Message> = readableDatabase.rawQuery("SELECT data FROM messages", null).use { rows ->
+        buildList { while (rows.moveToNext()) add(messageFrom(JSONObject(rows.getString(0)))) }
+    }
+
+    @Synchronized
+    fun saveMessages(messages: List<Message>) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            for (message in messages) {
+                val row = ContentValues()
+                row.put("id", message.id)
+                row.put("peer", message.peer)
+                row.put("data", message.toJson().toString())
+                db.insertWithOnConflict("messages", null, row, SQLiteDatabase.CONFLICT_REPLACE)
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    @Synchronized
+    fun deleteMessages(peer: String) {
+        writableDatabase.delete("messages", "peer = ?", arrayOf(peer))
+    }
 
     @Synchronized
     fun load(): List<Station> = readableDatabase.rawQuery("SELECT data FROM stations", null).use { rows ->

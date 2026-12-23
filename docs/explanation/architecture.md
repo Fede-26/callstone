@@ -33,6 +33,28 @@ The interface asks for the changes once a second while it is on the screen.
 
 `Log.kt` keeps the last 500 events of the connections in memory, without the passcode. The user reads and copies them from the settings.
 
+## Transmitting
+
+The server passes packets on only from a user with a valid passcode. `Passcode.kt` encrypts it with a key of the Android Keystore, and
+the interface can write it but not read it. Without the passcode, or with transmission off in the settings, `AprsIs.send` sends nothing.
+
+`Messages.kt` repeats each message until its acknowledgement arrives, with longer and longer waits, and then gives up.
+
+`Beacons.kt` decides when the position leaves:
+
+| Mode    | Place             | When                                                                                 |
+| ------- | ----------------- | ------------------------------------------------------------------------------------ |
+| Fixed   | Chosen on the map | Every 30 minutes                                                                     |
+| On foot | GPS               | Every 10 minutes after a movement of 100 metres, every 30 otherwise                  |
+| By car  | GPS               | SmartBeaconing: every 1 to 20 minutes by speed, and after bends, at least 15 s apart |
+
+The user chooses how many digits of the position to hide, for each mode, before the first one leaves. The engine cuts the digits, so the
+hidden ones never reach the network. A position with hidden digits has no course and no speed.
+
+On foot and by car the service also has the type `location`, which lets it use the GPS with the screen off. Android grants it only while
+the app is on the screen. If Android restarts the service later, the notification asks the user to open Callstone. The app asks the user
+to exclude it from battery optimisation, because some phones stop even a foreground service.
+
 ## Settings
 
 `src/lib/settings.ts` lists every setting with its type, limits and default. The settings page, its search and the checks on saved values

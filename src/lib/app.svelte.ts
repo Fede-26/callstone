@@ -1,4 +1,4 @@
-import { engine, type Connection, type Station } from './engine.ts';
+import { engine, type Connection, type Message, type Station } from './engine.ts';
 import { complete, type Settings } from './settings.ts';
 
 /** What the whole interface shares: settings, stations and the state of the connection. */
@@ -7,13 +7,21 @@ class App {
 	settings = $state.raw<Settings>(complete({}));
 	/** Replaced at each change, never modified. */
 	stations = $state.raw(new Map<string, Station>());
+	/** By their id. Replaced at each change, as above. */
+	messages = $state.raw(new Map<number, Message>());
+	/** Whether the engine has a passcode. The engine never says which one. */
+	passcode = $state(false);
 	connection = $state.raw<Connection>({ state: 'off', since: 0 });
+	/** When the position left the last time, or undefined. */
+	beaconSent = $state<number>();
 	/** The clock for ages and countdowns. */
 	now = $state(Date.now());
 	#revision = 0;
+	#messageRevision = 0;
 
 	async load() {
-		const { version, settings } = await engine.load();
+		const { version, settings, passcode } = await engine.load();
+		this.passcode = passcode;
 		this.version = version;
 		this.settings = complete(settings);
 	}
@@ -24,9 +32,15 @@ class App {
 	}
 
 	async update() {
-		const { revision, connection, stations } = await engine.changes({ after: this.#revision });
+		const { revision, connection, stations, messageRevision, messages, beaconSent } =
+			await engine.changes({
+				after: this.#revision,
+				afterMessages: this.#messageRevision
+			});
 		this.#revision = revision;
+		this.#messageRevision = messageRevision;
 		this.connection = connection;
+		this.beaconSent = beaconSent;
 		this.now = Date.now();
 		if (stations.length) {
 			// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a plain copy, assigned below
@@ -34,6 +48,27 @@ class App {
 			for (const station of stations) all.set(station.name, station);
 			this.stations = all;
 		}
+		if (messages.length) {
+			// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a plain copy, assigned below
+			const all = new Map(this.messages);
+			for (const message of messages) all.set(message.id, message);
+			this.messages = all;
+		}
+	}
+
+	async setPasscode(value?: number) {
+		await engine.passcode({ value });
+		this.passcode = value !== undefined;
+	}
+
+	async read(peer: string) {
+		await engine.read({ peer });
+		await this.update();
+	}
+
+	async deleteConversation(peer: string) {
+		await engine.deleteConversation({ peer });
+		this.messages = new Map([...this.messages].filter(([, m]) => m.peer !== peer));
 	}
 
 	async clear() {

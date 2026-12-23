@@ -1,6 +1,6 @@
 # APRS support
 
-What the radio engine reads, in `android/engine`.
+What the radio engine reads and sends, in `android/engine`.
 
 The base is the [APRS Protocol Reference 1.0.1](https://hamwaves.com/prs/doc/2000.aprs.1.01.pdf), with [reply-acks](http://www.aprs.org/aprs11/replyacks.txt).
 
@@ -18,6 +18,16 @@ The base is the [APRS Protocol Reference 1.0.1](https://hamwaves.com/prs/doc/200
 | Status              | Text                                                               |
 | Third-party packet  | The packet inside                                                  |
 | Anything else       | Raw text, including telemetry, NMEA and weather without a position |
+
+## Sent packets
+
+| Content     | Format                                                                                               |
+| ----------- | ---------------------------------------------------------------------------------------------------- |
+| Destination | `APZCST`, from the experimental range of the [device list](https://github.com/aprsorg/aprs-deviceid) |
+| Path        | `TCPIP*`                                                                                             |
+| Position    | Plain, with up to three hidden digits. Course and speed only when exact and moving                   |
+| Message     | Up to 67 bytes of UTF-8, with a number of five digits                                                |
+| Ack         | For each numbered message to the callsign of the user                                                |
 
 ## Conventions
 

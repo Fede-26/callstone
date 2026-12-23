@@ -2,10 +2,11 @@
  * Every setting of the app. The settings page, its search and the checks on saved values come from this list.
  *
  * To add one: a line here, and its texts in src/locales, as settings.<name> and settings.<name>.hint, plus
- * settings.<name>.<option> for each option. The radio engine reads callsign, server, port, filter, radius and keepDays:
+ * settings.<name>.<option> for each option. The radio engine reads callsign, transmit, beacon,
+ * beaconSymbol, beaconComment, server, port, filter, radius and keepDays:
  * see Radio.kt.
  */
-type Page = 'station' | 'connection' | 'map' | 'appearance' | 'general' | 'data';
+type Page = 'beacon' | 'station' | 'connection' | 'map' | 'appearance' | 'general' | 'data';
 type Common = { page: Page; advanced?: true };
 export type Choice = Common & {
 	type: 'choice';
@@ -23,7 +24,15 @@ export type Text = Common & {
 export type Num = Common & { type: 'number'; default: number; min: number; max: number };
 export type Setting = Choice | Toggle | Text | Num;
 
-export const pages: Page[] = ['station', 'connection', 'map', 'appearance', 'general', 'data'];
+/** Without 'beacon', which has a page of its own. */
+export const pages: Exclude<Page, 'beacon'>[] = [
+	'station',
+	'connection',
+	'map',
+	'appearance',
+	'general',
+	'data'
+];
 
 export const catalogue = {
 	callsign: {
@@ -34,6 +43,15 @@ export const catalogue = {
 		upper: true,
 		required: true
 	},
+	transmit: { page: 'station', type: 'toggle', default: true },
+	beaconSymbol: {
+		page: 'beacon',
+		type: 'choice',
+		default: 'auto',
+		options: ['auto', '/[', '/b', '/<', '/>', '/v', '/k', '/R', '/Y', '/s', '/-', '/y']
+	},
+	/** Other apps cut longer ones, and the two excluded characters have a meaning in APRS. */
+	beaconComment: { page: 'beacon', type: 'text', default: '', pattern: /^[^|~\p{Cc}]{0,43}$/u },
 	radius: { page: 'connection', type: 'choice', default: 100, options: [25, 50, 100, 200, 400] },
 	server: {
 		page: 'connection',
@@ -98,10 +116,23 @@ type Value<S extends Setting> = S extends Choice
 		: S extends Text
 			? string
 			: number;
+/** How the user sends the position. One is only for the button that sends it once. */
+export const modes = ['fixed', 'walk', 'car'] as const;
+export type Mode = (typeof modes)[number];
+export type Beacon = {
+	mode: Mode | 'off';
+	/** Digits of the position to hide, from 0 to 3. Missing until the user chooses. */
+	hidden: Partial<Record<Mode | 'once', number>>;
+	/** The place of a fixed station. */
+	latitude?: number;
+	longitude?: number;
+};
+
 /** [latitude] and [longitude] are the centre of the area to listen to: missing until the user chooses it. */
 export type Settings = { -readonly [N in Name]: Value<(typeof catalogue)[N]> } & {
 	latitude?: number;
 	longitude?: number;
+	beacon: Beacon;
 };
 
 export const names = Object.keys(catalogue) as Name[];
@@ -123,8 +154,29 @@ export function valid(name: Name, value: unknown): boolean {
 const within = (value: unknown, limit: number) =>
 	typeof value === 'number' && Math.abs(value) <= limit;
 
+function completeBeacon(saved: Record<string, unknown>): Beacon {
+	const hidden: Beacon['hidden'] = {};
+	const chosen = (saved.hidden ?? {}) as Record<string, unknown>;
+	for (const mode of [...modes, 'once'] as const) {
+		if ([0, 1, 2, 3].includes(chosen[mode] as number)) hidden[mode] = chosen[mode] as number;
+	}
+	const beacon: Beacon = { mode: 'off', hidden };
+	if (within(saved.latitude, 90) && within(saved.longitude, 180)) {
+		beacon.latitude = saved.latitude as number;
+		beacon.longitude = saved.longitude as number;
+	}
+	const mode = modes.find((m) => m === saved.mode);
+	// Without the choice of the precision, or without a place, nothing may leave.
+	if (mode && hidden[mode] !== undefined && (mode !== 'fixed' || beacon.latitude !== undefined)) {
+		beacon.mode = mode;
+	}
+	return beacon;
+}
+
 /** Saved settings, with the default in place of what is missing or no longer valid. */
-export function complete(saved: Record<string, unknown>): Settings {
+export function complete(
+	saved: Record<string, unknown> & { beacon?: Record<string, unknown> }
+): Settings {
 	const settings: Record<string, unknown> = {};
 	for (const name of names) {
 		settings[name] = valid(name, saved[name]) ? saved[name] : catalogue[name].default;
@@ -133,5 +185,6 @@ export function complete(saved: Record<string, unknown>): Settings {
 		settings.latitude = saved.latitude;
 		settings.longitude = saved.longitude;
 	}
+	settings.beacon = completeBeacon(saved.beacon ?? {});
 	return settings as Settings;
 }

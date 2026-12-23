@@ -3,7 +3,10 @@ package top.zotti.callstone
 import android.content.Context
 import androidx.core.content.edit
 import org.json.JSONObject
+import top.zotti.callstone.engine.Beacon
 import top.zotti.callstone.engine.Engine
+import top.zotti.callstone.engine.Fix
+import top.zotti.callstone.engine.Message
 import top.zotti.callstone.engine.connection.AprsIs
 import java.util.Locale
 
@@ -12,9 +15,16 @@ class Radio private constructor(context: Context) {
     private val preferences = context.getSharedPreferences("callstone", Context.MODE_PRIVATE)
     private val store = Store(context)
     private var saved = 0L
+    private var savedMessages = 0L
+
+    val passcode = Passcode(preferences)
+    val notifier = Notifier(context)
 
     val version: String = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "0"
-    val engine = Engine(store.load()).also { saved = it.stations.changes(0).revision }
+    val engine = Engine(store.load(), store.loadMessages(), onMessages = ::messagesChanged).also {
+        saved = it.stations.changes(0).revision
+        savedMessages = it.messages.changes(0).revision
+    }
 
     /** Written by the interface, which describes each one in src/lib/settings.ts. The engine reads only some. */
     var settings: JSONObject
@@ -38,7 +48,8 @@ class Radio private constructor(context: Context) {
             AprsIs.Settings(
                 // Without one this throws: many servers refuse placeholders such as N0CALL.
                 callsign = s.optString("callsign"),
-                passcode = null,
+                // Without it the server passes nothing on, so this is also the switch that stops every transmission.
+                passcode = if (s.optBoolean("transmit", true)) passcode.value else null,
                 filter = filter,
                 version = version,
                 host = s.optString("server").ifBlank { "rotate.aprs2.net" },
@@ -49,6 +60,29 @@ class Radio private constructor(context: Context) {
         }
     }
 
+    /** How to send the position now and then, or null if the user did not turn it on. */
+    fun beacon(): Beacon? {
+        if (!settings.optBoolean("transmit", true) || !passcode.exists) return null
+        val saved = settings.optJSONObject("beacon") ?: return null
+        val mode = Beacon.Mode.entries.find { it.name.lowercase() == saved.optString("mode") } ?: return null
+        // The user chooses how much to hide, so nothing leaves without that choice.
+        val hidden = saved.optJSONObject("hidden")?.optInt(saved.optString("mode"), -1) ?: -1
+        return beacon(mode, hidden, saved.optDouble("latitude"), saved.optDouble("longitude"))
+    }
+
+    /** Null if something is missing. */
+    fun beacon(mode: Beacon.Mode, hidden: Int, latitude: Double, longitude: Double): Beacon? {
+        val fixed = mode == Beacon.Mode.FIXED
+        if (hidden !in 0..3 || fixed && (latitude.isNaN() || longitude.isNaN())) return null
+        val chosen = settings.optString("beaconSymbol", "auto")
+        val symbol = if (chosen.length == 2) chosen else when (mode) {
+            Beacon.Mode.FIXED -> "/-"
+            Beacon.Mode.WALK -> "/["
+            Beacon.Mode.CAR -> "/>"
+        }
+        return Beacon(mode, hidden, symbol, settings.optString("beaconComment"), if (fixed) Fix(latitude, longitude, 0) else null)
+    }
+
     @Synchronized
     fun save() {
         val before = System.currentTimeMillis() - settings.optLong("keepDays", 7) * DAY
@@ -56,6 +90,32 @@ class Radio private constructor(context: Context) {
         val changes = engine.stations.changes(saved)
         store.save(changes.stations, before)
         saved = changes.revision
+    }
+
+    /** Messages do not wait for [save]: the sender does not repeat one that we acknowledged. */
+    private fun messagesChanged(arrived: Message?) {
+        saveMessages()
+        arrived?.let(notifier::show)
+    }
+
+    @Synchronized
+    private fun saveMessages() {
+        val changes = engine.messages.changes(savedMessages)
+        store.saveMessages(changes.messages)
+        savedMessages = changes.revision
+    }
+
+    fun read(peer: String) {
+        engine.messages.read(peer)
+        saveMessages()
+        notifier.clear(peer)
+    }
+
+    @Synchronized
+    fun deleteConversation(peer: String) {
+        engine.messages.delete(peer)
+        store.deleteMessages(peer)
+        notifier.clear(peer)
     }
 
     fun track(name: String) = store.track(name)

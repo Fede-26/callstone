@@ -53,6 +53,11 @@
 			{#if hint && has(hint)}<p class="soft">{t(hint)}</p>{/if}
 		</div>
 	</section>
+	{#if !station.sender}
+		<a class="button" href="{resolve('/conversation')}?with={encodeURIComponent(name)}">
+			{t('station.write')}
+		</a>
+	{/if}
 	{#if position}
 		<MiniMap {position} />
 		<a class="button" href="{resolve('/')}?station={encodeURIComponent(name)}">

@@ -1,4 +1,4 @@
-import type { Connection, Engine, Station } from './engine.ts';
+import type { Connection, Engine, Message, Station } from './engine.ts';
 
 /** Invented stations around Paris, to work on the interface in a desktop browser. */
 const minute = 60_000;
@@ -34,6 +34,56 @@ const stations = new Map<string, Station>(
 const points: [number, number, number][] = [];
 let connection: Connection = { state: 'off', since: start };
 let revision = 1;
+let passcode = false;
+let beaconSent: number | undefined;
+let unrestricted = false;
+let messages: Message[] = [
+	{
+		id: 1,
+		peer: 'N0CALL-9',
+		text: 'Are you on 145.500?',
+		time: start - 40 * minute,
+		attempts: 0,
+		state: 'read'
+	},
+	{
+		id: 2,
+		peer: 'N0CALL-9',
+		text: 'Yes, listening',
+		time: start - 38 * minute,
+		attempts: 1,
+		state: 'delivered'
+	},
+	{
+		id: 3,
+		peer: 'N1CALL-7',
+		text: 'At the summit',
+		time: start - 9 * minute,
+		attempts: 0,
+		state: 'unread'
+	},
+	{
+		id: 4,
+		peer: 'N3CALL',
+		text: 'How is the weather?',
+		time: start - 90 * minute,
+		attempts: 6,
+		state: 'unanswered'
+	}
+];
+const change = (id: number, state: Message['state']) =>
+	(messages = messages.map((m) => (m.id === id ? { ...m, state } : m)));
+
+/** Each message is sent and acknowledged after a few seconds, and N0CALL-9 answers. */
+function deliver(id: number, peer: string) {
+	setTimeout(() => change(id, 'sent'), 1000);
+	setTimeout(() => {
+		change(id, 'delivered');
+		if (peer !== 'N0CALL-9') return;
+		const answer = { id: messages.length + 1, peer, text: 'Roger', time: Date.now(), attempts: 0 };
+		messages = [...messages, { ...answer, state: 'unread' }];
+	}, 4000);
+}
 
 function drive() {
 	const car = stations.get('N0CALL-9')!;
@@ -55,19 +105,27 @@ function drive() {
 export const simulated: Engine = {
 	load: async () => ({
 		version: 'dev',
-		settings: JSON.parse(localStorage.getItem('settings') ?? '{}')
+		settings: JSON.parse(localStorage.getItem('settings') ?? '{}'),
+		passcode
 	}),
 	save: async ({ settings }) => localStorage.setItem('settings', JSON.stringify(settings)),
 	listen: async ({ on }) => {
 		connection = on
-			? { state: 'connected', server: 'T2TEST', since: Date.now() }
+			? { state: 'connected', server: 'T2TEST', verified: passcode, since: Date.now() }
 			: { state: 'off', since: Date.now() };
 	},
 	reconnect: async () => {},
 	changes: async ({ after }) => {
 		if (connection.state === 'connected' && revision % 3 === 0) drive();
 		else revision++;
-		return { revision, connection, stations: after < revision ? [...stations.values()] : [] };
+		return {
+			revision,
+			connection,
+			stations: after < revision ? [...stations.values()] : [],
+			messageRevision: revision,
+			messages,
+			beaconSent
+		};
 	},
 	track: async ({ name }) => ({ points: name === 'N0CALL-9' ? points : [] }),
 	clear: async () => stations.clear(),
@@ -77,5 +135,37 @@ export const simulated: Engine = {
 			{ time: start + 80, text: '# Login by user not allowed' },
 			{ time: start + 2100, text: 'Connected to T2TEST' }
 		]
-	})
+	}),
+	passcode: async ({ value }) => {
+		passcode = value !== undefined;
+		if (connection.state === 'connected') connection = { ...connection, verified: passcode };
+	},
+	write: async ({ to, text }) => {
+		const id = messages.length + 1;
+		messages = [
+			...messages,
+			{ id, peer: to, text, time: Date.now(), attempts: 0, state: 'queued' }
+		];
+		deliver(id, to);
+	},
+	retry: async ({ id }) => {
+		change(id, 'queued');
+		deliver(id, messages.find((m) => m.id === id)!.peer);
+	},
+	read: async ({ peer }) => {
+		messages = messages.map((m) =>
+			m.peer === peer && m.state === 'unread' ? { ...m, state: 'read' } : m
+		);
+	},
+	deleteConversation: async ({ peer }) => {
+		messages = messages.filter((m) => m.peer !== peer);
+	},
+	allowLocation: async () => ({ allowed: true }),
+	battery: async ({ ask }) => ({ unrestricted: (unrestricted ||= ask) }),
+	locate: async () => {
+		const sent = passcode && connection.state === 'connected';
+		if (sent) beaconSent = Date.now();
+		return { sent };
+	},
+	addListener: async () => ({ remove: async () => {} })
 };

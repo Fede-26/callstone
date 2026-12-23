@@ -8,12 +8,24 @@ describe('settings', () => {
 		expect(valid(name, setting.default)).toBe(true);
 		expect(en).toHaveProperty([`settings.${name}`]);
 		expect(en).toHaveProperty([`settings.${name}.hint`]);
-		// Distances have a unit instead of a text.
+		// Distances have a unit instead of a text, and symbols have their own names.
 		if (setting.type === 'choice' && name !== 'radius') {
 			for (const option of setting.options) {
+				if (name === 'beaconSymbol' && option !== 'auto') continue;
 				expect(en).toHaveProperty([`settings.${name}.${option}`]);
 			}
 		}
+	});
+
+	it('keeps the position off until every choice is there', () => {
+		const mode = (beacon: Record<string, unknown>) => complete({ beacon }).beacon.mode;
+		expect(complete({}).beacon).toEqual({ mode: 'off', hidden: {} });
+		expect(mode({ mode: 'walk' })).toBe('off');
+		expect(mode({ mode: 'walk', hidden: { car: 0 } })).toBe('off');
+		expect(mode({ mode: 'walk', hidden: { walk: 4 } })).toBe('off');
+		expect(mode({ mode: 'walk', hidden: { walk: 0 } })).toBe('walk');
+		expect(mode({ mode: 'fixed', hidden: { fixed: 2 } })).toBe('off');
+		expect(mode({ mode: 'fixed', hidden: { fixed: 2 }, latitude: 48, longitude: 2 })).toBe('fixed');
 	});
 
 	it('replaces what is missing, unknown or no longer valid', () => {

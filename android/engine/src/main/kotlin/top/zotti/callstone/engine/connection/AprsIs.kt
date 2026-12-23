@@ -81,6 +81,10 @@ class AprsIs(
     private var closed = false
     private var socket: Socket? = null
 
+    /** Whether the server passes on what we send. */
+    @Volatile
+    private var verified = false
+
     init {
         thread(name = "aprs-is", isDaemon = true) { run() }
     }
@@ -93,6 +97,19 @@ class AprsIs(
         }
         // Closing the socket is what ends a blocked read.
         open?.closeQuietly()
+    }
+
+    /** Sends a packet. False if the server does not accept them now. True does not mean that it arrived. */
+    fun send(packet: Packet): Boolean {
+        val open = synchronized(lock) { socket }
+        if (!verified || open == null) return false
+        return try {
+            // One write for the whole line, so two threads cannot mix theirs.
+            open.getOutputStream().write(packet.toTnc2() + "\r\n".toByteArray())
+            true
+        } catch (_: IOException) {
+            false
+        }
     }
 
     private fun run() {
@@ -130,6 +147,7 @@ class AprsIs(
             } catch (e: IOException) {
                 if (!isClosed()) log("$e")
             }
+            verified = false
             if (loggedIn) {
                 wait = timing.firstRetry
                 failures = 0
@@ -166,7 +184,8 @@ class AprsIs(
             if (answer != null) {
                 loggedIn = true
                 onLogin()
-                onState(State.Connected(server = answer.groupValues[2], verified = answer.groupValues[1] == "verified"))
+                verified = answer.groupValues[1] == "verified"
+                onState(State.Connected(server = answer.groupValues[2], verified = verified))
             } else {
                 Packet.parseTnc2(line)?.let(onPacket)
             }
