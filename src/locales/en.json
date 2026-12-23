@@ -1,19 +1,19 @@
 {
 	"nav.label": "Main sections",
 	"map.title": "Map",
-	"map.empty": "No stations to show",
-	"map.emptyHint": "The map arrives with the APRS-IS feed, in a later version.",
+	"map.empty": "Map coming soon",
+	"map.emptyHint": "It will show the stations around you, with the age of each position.",
 	"stations.title": "Stations",
-	"stations.empty": "No stations heard",
-	"stations.emptyHint": "Stations will appear here as soon as Callstone can receive packets.",
+	"stations.empty": "Station list coming soon",
+	"stations.emptyHint": "Each station will show its distance and when it was last heard.",
 	"messages.title": "Messages",
-	"messages.empty": "No messages",
-	"messages.emptyHint": "Your conversations will appear here, one for each callsign.",
+	"messages.empty": "Messages coming soon",
+	"messages.emptyHint": "One conversation for each callsign, with delivery status.",
 	"connections.title": "Connections",
-	"connections.empty": "No connections",
-	"connections.emptyHint": "This version cannot connect to APRS-IS or to a TNC yet.",
+	"connections.empty": "Connections coming soon",
+	"connections.emptyHint": "APRS-IS first, then KISS TNCs over TCP, Bluetooth and USB.",
 	"engine.title": "Radio engine",
 	"engine.loading": "Starting…",
 	"engine.idle": "Ready, version {version}",
-	"engine.failed": "The radio engine does not answer. Close and reopen the app."
+	"engine.failed": "Radio engine stopped. Close and reopen the app."
 }

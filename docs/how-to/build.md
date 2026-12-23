@@ -2,14 +2,14 @@
 
 ## Work on the interface
 
-You need Node.js 24 and pnpm. An Android SDK is not necessary.
+Requirements: Node.js 24 and pnpm.
 
 ```bash
 pnpm install
 pnpm dev
 ```
 
-The interface opens in a desktop browser. There is no radio engine there: a small substitute in `src/lib/engine.ts` answers in its place.
+The interface opens in a desktop browser, where `src/lib/engine.ts` simulates the radio engine.
 
 Before you open a pull request:
 
@@ -19,7 +19,7 @@ pnpm check && pnpm lint && pnpm test
 
 ## Build the APK
 
-You also need JDK 21 and the Android SDK, with `ANDROID_HOME` set.
+Requirements: JDK 21 and the Android SDK, with `ANDROID_HOME` set.
 
 ```bash
 pnpm build:android
@@ -29,4 +29,4 @@ cd android
 
 The APK is `android/app/build/outputs/apk/debug/app-debug.apk`.
 
-Without a local SDK, open a pull request: the CI workflow runs the same commands and keeps the APK for seven days as the artifact `callstone-debug`.
+The CI workflow runs the same commands on every pull request and keeps the APK for seven days as the artifact `callstone-debug`.

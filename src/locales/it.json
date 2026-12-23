@@ -1,19 +1,19 @@
 {
 	"nav.label": "Sezioni principali",
 	"map.title": "Mappa",
-	"map.empty": "Nessuna stazione da mostrare",
-	"map.emptyHint": "La mappa arriverà con il feed APRS-IS, in una prossima versione.",
+	"map.empty": "Mappa in arrivo",
+	"map.emptyHint": "Mostrerà le stazioni intorno a te, con l'età di ogni posizione.",
 	"stations.title": "Stazioni",
-	"stations.empty": "Nessuna stazione ascoltata",
-	"stations.emptyHint": "Le stazioni compariranno qui appena Callstone potrà ricevere pacchetti.",
+	"stations.empty": "Elenco stazioni in arrivo",
+	"stations.emptyHint": "Per ogni stazione: distanza e ora dell'ultimo ascolto.",
 	"messages.title": "Messaggi",
-	"messages.empty": "Nessun messaggio",
-	"messages.emptyHint": "Qui compariranno le conversazioni, una per ogni nominativo.",
+	"messages.empty": "Messaggi in arrivo",
+	"messages.emptyHint": "Una conversazione per nominativo, con lo stato di consegna.",
 	"connections.title": "Connessioni",
-	"connections.empty": "Nessuna connessione",
-	"connections.emptyHint": "Questa versione non può ancora collegarsi ad APRS-IS o a un TNC.",
+	"connections.empty": "Connessioni in arrivo",
+	"connections.emptyHint": "Prima APRS-IS, poi TNC KISS via TCP, Bluetooth e USB.",
 	"engine.title": "Motore radio",
 	"engine.loading": "Avvio in corso…",
 	"engine.idle": "Pronto, versione {version}",
-	"engine.failed": "Il motore radio non risponde. Chiudi e riapri l'app."
+	"engine.failed": "Motore radio fermo. Chiudi e riapri l'app."
 }

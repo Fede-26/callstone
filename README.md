@@ -4,13 +4,14 @@ An open-source APRS client for Android, for licensed amateur radio operators.
 
 ## Status
 
-Early development. The app opens and shows its sections, but does not connect to anything yet.
+Early development. The current build shows the four sections of the app. APRS-IS comes next.
 
 ## Goals
 
 - Live APRS-IS feed with a map, a station list and messages.
 - Connection to KISS TNCs over TCP, Bluetooth and USB.
-- Everything stays on the phone: no account, no telemetry and no Callstone server. The app connects only to the APRS-IS server and TNCs you choose, and to the map provider.
+- Settings, messages and history stored on the phone. The app talks directly to the APRS-IS server, the TNCs and the map provider.
+- English and Italian.
 
 ## Documentation
 
@@ -18,10 +19,10 @@ See [`docs/`](docs/README.md), organised with [Diátaxis](https://diataxis.fr/).
 
 ## Before you transmit
 
-Transmitting requires an amateur radio licence. Everything sent over APRS, including your callsign and position, is public.
+You need an amateur radio licence to transmit. Your callsign, position and messages are public on APRS.
 
 ## Licence
 
 GPL-3.0-or-later. See [`LICENSE`](LICENSE).
 
-APRS is a registered trademark of its owner. Callstone is an independent project.
+APRS is a registered trademark. Callstone is an independent project.

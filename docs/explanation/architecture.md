@@ -1,26 +1,24 @@
 # Architecture
 
-Callstone is one Android app in two parts, without a server of its own.
+Callstone is a self-contained Android app in two parts.
 
 | Part         | Language           | Place             | Role                              |
 | ------------ | ------------------ | ----------------- | --------------------------------- |
 | Interface    | Svelte, TypeScript | `src/`            | What the user sees                |
 | Radio engine | Kotlin             | `android/engine/` | Connections, packets and messages |
 
-[Capacitor](https://capacitorjs.com/) packages the interface in the APK and shows it in a WebView. The app therefore opens without a network.
+[Capacitor](https://capacitorjs.com/) packages the interface in the APK and shows it in a WebView, so the app opens offline.
 
-## Why the engine is not in TypeScript
+## The engine runs in Kotlin
 
-An APRS client must keep receiving, acknowledging messages and sending beacons while the screen is off. Android restricts a WebView in the background, so work that must continue cannot depend on it. The interface only shows state and sends requests.
+An APRS client receives packets, acknowledges messages and sends beacons while the screen is off. Android restricts a WebView in the background, so this work belongs to native code. The interface shows state and sends requests.
 
-## Why the engine is a separate module
-
-`android/engine` does not depend on Android. Its tests run on a computer, without a phone or an emulator.
+`android/engine` is a plain Kotlin module. Its tests run on a computer.
 
 ## The bridge
 
-`EnginePlugin.kt` and `src/lib/engine.ts` are the two sides of the only path between the parts. In a desktop browser, `engine.ts` provides a substitute, so the interface can be developed without a phone.
+`EnginePlugin.kt` and `src/lib/engine.ts` are the two sides of the bridge between interface and engine. In a desktop browser, `engine.ts` simulates the engine.
 
 ## Data
 
-There is no account, telemetry or automatic backup. `android:allowBackup` is off, so Android does not copy the app's data to a cloud account.
+The app stores its data on the phone. `android:allowBackup` is off, which keeps this data out of cloud backups.

@@ -1,6 +1,6 @@
 # Callstone documentation
 
-This documentation follows [Diátaxis](https://diataxis.fr/) and describes only what exists in the code.
+Organised with [Diátaxis](https://diataxis.fr/).
 
 ## How-to guides
 
