@@ -24,8 +24,9 @@ android {
             if (store) {
                 storeFile file(store)
                 storePassword System.getenv('CALLSTONE_KEYSTORE_PASSWORD')
-                keyAlias System.getenv('CALLSTONE_KEY_ALIAS')
-                keyPassword System.getenv('CALLSTONE_KEY_PASSWORD')
+                keyAlias 'callstone'
+                // A PKCS12 keystore has one password for the store and its keys.
+                keyPassword System.getenv('CALLSTONE_KEYSTORE_PASSWORD')
             }
         }
     }

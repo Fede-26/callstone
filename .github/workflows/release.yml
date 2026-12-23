@@ -52,8 +52,6 @@ jobs:
         env:
           CALLSTONE_KEYSTORE: ${{ runner.temp }}/callstone.jks
           CALLSTONE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          CALLSTONE_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          CALLSTONE_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           ./gradlew :engine:test :app:assembleRelease \
             -PcallstoneVersionCode=${{ steps.version.outputs.code }} \
