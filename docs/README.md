@@ -7,6 +7,10 @@ Organised with [Diátaxis](https://diataxis.fr/).
 - [Build the app](how-to/build.md)
 - [Add a language](how-to/add-a-language.md)
 
+## Reference
+
+- [APRS support](reference/aprs-support.md)
+
 ## Explanation
 
 - [Architecture](explanation/architecture.md)
