@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.result.ActivityResult
+import androidx.appcompat.app.AppCompatDelegate
 import com.getcapacitor.JSObject
 import com.getcapacitor.PermissionState
 import com.getcapacitor.Plugin
@@ -34,9 +35,19 @@ class EnginePlugin : Plugin() {
 
     override fun load() {
         radio = Radio.get(context)
+        applyTheme()
         if (radio.listening) RadioService.start(context)
         open(activity.intent)
     }
+
+    /** Android, too, must know the theme the user chose: with older WebViews it draws what is behind the system bars. */
+    private fun applyTheme() = AppCompatDelegate.setDefaultNightMode(
+        when (radio.settings.optString("theme")) {
+            "light" -> AppCompatDelegate.MODE_NIGHT_NO
+            "dark" -> AppCompatDelegate.MODE_NIGHT_YES
+            else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+        },
+    )
 
     override fun handleOnNewIntent(intent: Intent) = open(intent)
 
@@ -98,6 +109,7 @@ class EnginePlugin : Plugin() {
     @PluginMethod
     fun save(call: PluginCall) {
         radio.settings = call.getObject("settings")
+        activity.runOnUiThread { applyTheme() }
         if (radio.listening) RadioService.start(context)
         call.resolve()
     }

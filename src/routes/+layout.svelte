@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import { Capacitor, SystemBars, type SystemBarsStyle } from '@capacitor/core';
 	import { goto } from '$app/navigation';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { app } from '#lib/app.svelte.ts';
 	import { engine } from '#lib/engine.ts';
 	import { age } from '#lib/format.ts';
@@ -42,6 +43,7 @@
 		connection.state === 'waiting' ? Math.max(0, Math.ceil((connection.retry - app.now) / 1000)) : 0
 	);
 
+	const dark = new MediaQuery('(prefers-color-scheme: dark)');
 	document.documentElement.lang = locale;
 	$effect(() => {
 		const { theme, accent } = app.settings;
@@ -49,6 +51,8 @@
 		document.documentElement.dataset.accent = accent;
 		// The name is that of the background: the icons have the opposite colour.
 		const style = { system: 'DEFAULT', light: 'LIGHT', dark: 'DARK' }[theme] as SystemBarsStyle;
+		// Read to run again when the phone changes theme: Capacitor would keep the old colour of the icons.
+		void dark.current;
 		if (Capacitor.isNativePlatform()) SystemBars.setStyle({ style });
 	});
 	$effect(() => app.follow());
