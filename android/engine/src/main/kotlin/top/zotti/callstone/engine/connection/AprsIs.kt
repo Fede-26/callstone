@@ -13,12 +13,13 @@ import kotlin.concurrent.thread
 /**
  * A connection to APRS-IS that reconnects by itself, until [close].
  *
- * [onState] and [onPacket] run on the thread of the connection. See https://www.aprs-is.net/Connecting.aspx.
+ * [onState], [onPacket] and [log] run on the thread of the connection. See https://www.aprs-is.net/Connecting.aspx.
  */
 class AprsIs(
     private val settings: Settings,
     private val timing: Timing = Timing(),
     private val resolve: (String) -> Array<InetAddress> = InetAddress::getAllByName,
+    private val log: (String) -> Unit = {},
     private val onState: (State) -> Unit,
     private val onPacket: (Packet) -> Unit,
 ) : AutoCloseable {
@@ -43,7 +44,10 @@ class AprsIs(
         }
     }
 
-    /** Milliseconds. Servers send a comment about every 20 seconds, so a longer [silence] means a dead connection. */
+    /**
+     * Milliseconds. Servers send a comment about every 20 seconds, so a longer [silence] means a dead connection.
+     * [connect] also limits the wait for the answer to the login.
+     */
     data class Timing(
         val connect: Int = 8_000,
         val silence: Int = 60_000,
@@ -94,6 +98,8 @@ class AprsIs(
     private fun run() {
         var wait = timing.firstRetry
         var attempt = 0
+        var servers = 1
+        var failures = 0
         while (!isClosed()) {
             onState(State.Connecting)
             var loggedIn = false
@@ -107,22 +113,33 @@ class AprsIs(
                     // The name stands for many servers, and the system returns them in the same order while it caches
                     // them: without a step to the next one, a single dead server would block every attempt.
                     val addresses = resolve(settings.host)
-                    socket.connect(InetSocketAddress(addresses[attempt++ % addresses.size], settings.port), timing.connect)
+                    servers = addresses.size
+                    val address = addresses[attempt++ % servers]
+                    log("Connecting to ${address.hostAddress}:${settings.port}, one of $servers for ${settings.host}")
+                    socket.connect(InetSocketAddress(address, settings.port), timing.connect)
                     socket.tcpNoDelay = true
-                    socket.soTimeout = timing.silence
+                    socket.soTimeout = timing.connect
                     reason = Reason.REFUSED
                     session(socket) {
                         loggedIn = true
                         reason = Reason.LOST
+                        socket.soTimeout = timing.silence
                     }
                 }
-            } catch (_: IOException) {
-                // The reason already says how far the attempt went.
+                if (!isClosed()) log("The server closed the connection")
+            } catch (e: IOException) {
+                if (!isClosed()) log("$e")
             }
-            if (loggedIn) wait = timing.firstRetry
+            if (loggedIn) {
+                wait = timing.firstRetry
+                failures = 0
+            }
             if (!isClosed()) {
+                log("$reason, next try in ${wait / 1000} s")
                 pause(wait, reason)
-                wait = minOf(wait * 2, timing.longestRetry)
+                // Some servers are down and some refuse a listener without a callsign, so each one gets its turn
+                // before the waits become longer.
+                if (++failures % servers == 0) wait = minOf(wait * 2, timing.longestRetry)
             }
         }
         onState(State.Closed)
@@ -132,13 +149,22 @@ class AprsIs(
         val input = BufferedInputStream(socket.getInputStream())
         val pass = settings.passcode ?: -1
         // The server introduces itself first.
-        input.line() ?: return
+        log(String(input.line() ?: return))
+        // The log can end up in a public report: it never has the passcode.
+        log("Login as ${settings.callsign}, ${if (pass < 0) "receive only" else "with passcode"}, filter ${settings.filter}")
         val login = "user ${settings.callsign} pass $pass vers Callstone ${settings.version} filter ${settings.filter}\r\n"
         socket.getOutputStream().write(login.toByteArray())
+        var loggedIn = false
         while (true) {
             val line = input.line() ?: return
-            val answer = if (line.firstOrNull() == '#'.code.toByte()) loginAnswer.find(String(line)) else null
+            val comment = if (line.firstOrNull() == '#'.code.toByte()) String(line) else null
+            // Until the login every comment matters. Later they only show that the server is alive.
+            if (comment != null && !loggedIn) log(comment)
+            // After this answer the server keeps the connection open and says nothing more.
+            if (comment != null && !loggedIn && "not allowed" in comment) return
+            val answer = comment?.let(loginAnswer::find)
             if (answer != null) {
+                loggedIn = true
                 onLogin()
                 onState(State.Connected(server = answer.groupValues[2], verified = answer.groupValues[1] == "verified"))
             } else {

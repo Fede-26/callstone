@@ -13,7 +13,13 @@ export type Choice = Common & {
 	options: readonly (string | number)[];
 };
 export type Toggle = Common & { type: 'toggle'; default: boolean };
-export type Text = Common & { type: 'text'; default: string; pattern: RegExp; upper?: true };
+export type Text = Common & {
+	type: 'text';
+	default: string;
+	pattern: RegExp;
+	upper?: true;
+	required?: true;
+};
 export type Num = Common & { type: 'number'; default: number; min: number; max: number };
 export type Setting = Choice | Toggle | Text | Num;
 
@@ -25,7 +31,8 @@ export const catalogue = {
 		type: 'text',
 		default: '',
 		pattern: /^([A-Z0-9]{3,6}(-[A-Z0-9]{1,2})?)?$/,
-		upper: true
+		upper: true,
+		required: true
 	},
 	radius: { page: 'connection', type: 'choice', default: 100, options: [25, 50, 100, 200, 400] },
 	server: {

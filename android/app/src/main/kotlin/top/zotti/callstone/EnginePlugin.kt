@@ -78,6 +78,11 @@ class EnginePlugin : Plugin() {
     fun track(call: PluginCall) = call.resolve(JSObject().put("points", radio.track(call.getString("name").orEmpty())))
 
     @PluginMethod
+    fun log(call: PluginCall) = call.resolve(
+        JSObject().put("lines", JSONArray(radio.engine.log.lines().map { JSObject().put("time", it.time).put("text", it.text) })),
+    )
+
+    @PluginMethod
     fun clear(call: PluginCall) {
         radio.clear()
         call.resolve()

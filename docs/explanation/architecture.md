@@ -26,6 +26,13 @@ The interface asks for the changes once a second while it is on the screen.
 `RadioService.kt` is a foreground service with a notification. Its type is `specialUse`, because Android stops `dataSync` services after
 6 hours. It opens a new connection when the phone moves to another network.
 
+## Finding a server
+
+`rotate.aprs2.net` stands for many servers run by volunteers. Some are down at times, and some refuse a callsign such as N0CALL.
+`AprsIs.kt` leaves a server as soon as it refuses or stays silent, and tries every address before it makes the waits longer.
+
+`Log.kt` keeps the last 500 events of the connections in memory, without the passcode. The user reads and copies them from the settings.
+
 ## Settings
 
 `src/lib/settings.ts` lists every setting with its type, limits and default. The settings page, its search and the checks on saved values

@@ -26,14 +26,6 @@ class Radio private constructor(context: Context) {
         get() = preferences.getBoolean("listening", false)
         set(value) = preferences.edit { putBoolean("listening", value) }
 
-    /**
-     * The name for listening without a callsign: N0CALL is the usual placeholder. The number tells two phones apart,
-     * and stays the same on this one.
-     */
-    private val guest: String
-        get() = preferences.getString("guest", null)
-            ?: "N0CALL-${(16..99).random()}".also { preferences.edit { putString("guest", it) } }
-
     /** Null if the settings do not allow a connection yet. */
     fun feed(): AprsIs.Settings? {
         val s = settings
@@ -44,7 +36,8 @@ class Radio private constructor(context: Context) {
         }
         return try {
             AprsIs.Settings(
-                callsign = s.optString("callsign").ifBlank { guest },
+                // Without one this throws: many servers refuse placeholders such as N0CALL.
+                callsign = s.optString("callsign"),
                 passcode = null,
                 filter = filter,
                 version = version,

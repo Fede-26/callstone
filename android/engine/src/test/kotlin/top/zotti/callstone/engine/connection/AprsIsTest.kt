@@ -125,6 +125,47 @@ class AprsIsTest {
     }
 
     @Test
+    fun `leaves at once a server that does not allow the callsign`() {
+        // As aprsc does: it says so, then keeps the connection open in silence.
+        connect(timing = AprsIs.Timing(connect = 60_000, silence = 60_000, firstRetry = 20, longestRetry = 80))
+        accept(answer = "# Login by user not allowed")
+        states.next()
+        assertEquals(State.Waiting(20, Reason.REFUSED), states.next())
+        accept()
+        assertEquals(State.Connecting, states.next())
+        assertTrue(states.next() is State.Connected)
+    }
+
+    @Test
+    fun `leaves a server that never answers the login`() {
+        connect(timing = AprsIs.Timing(connect = 200, silence = 60_000, firstRetry = 20, longestRetry = 80))
+        accept(answer = null)
+        states.next()
+        assertEquals(State.Waiting(20, Reason.REFUSED), states.next())
+    }
+
+    @Test
+    fun `tries every server before it waits longer`() {
+        server.close()
+        client = AprsIs(
+            settings(), AprsIs.Timing(connect = 2000, silence = 5000, firstRetry = 20, longestRetry = 80),
+            resolve = { Array(3) { server.inetAddress } }, onState = states::add, onPacket = packets::add,
+        )
+        val waits = generateSequence { states.next() }.filterIsInstance<State.Waiting>().take(7).toList()
+        assertEquals(listOf(20L, 20L, 20L, 40L, 40L, 40L, 80L), waits.map { it.milliseconds })
+    }
+
+    @Test
+    fun `the log tells the story without the passcode`() {
+        val log = LinkedBlockingQueue<String>()
+        client = AprsIs(settings(passcode = 12345), log = log::add, onState = states::add, onPacket = packets::add)
+        accept("# logresp N0CALL verified, server T2TEST")
+        while (states.next() !is State.Connected) Unit
+        assertTrue("$log", log.any { "logresp" in it })
+        assertTrue("$log", log.none { "12345" in it })
+    }
+
+    @Test
     fun `closes while it reads and while it waits`() {
         connect()
         accept()

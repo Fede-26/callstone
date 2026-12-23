@@ -35,8 +35,11 @@ class RadioService : Service() {
             // The first call only tells which network is in use, unless the engine is already waiting for one.
             val moved = this@RadioService.network.let { it != null && it != network }
             this@RadioService.network = network
+            radio.engine.log.add(if (moved) "The phone moved to network $network" else "Network $network")
             if (moved || radio.engine.connection is AprsIs.State.Waiting) radio.engine.reconnect()
         }
+
+        override fun onLost(network: Network) = radio.engine.log.add("Network $network lost")
     }
 
     override fun onBind(intent: Intent?): IBinder? = null

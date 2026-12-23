@@ -8,6 +8,7 @@
 	import { distance } from '#lib/format.ts';
 	import { t } from '#lib/i18n.ts';
 	import { areaView, circle, createMap } from '#lib/map.ts';
+	import Select from '#lib/Select.svelte';
 	import { catalogue } from '#lib/settings.ts';
 
 	const first = app.settings.latitude === undefined;
@@ -84,13 +85,15 @@
 		<h2>{t('area.title')}</h2>
 		<p class="soft">{t('area.hint')}</p>
 		<div class="row">
-			<label>
+			<label for="radius">
 				{t('settings.radius')}
-				<select bind:value={radius}>
-					{#each catalogue.radius.options as option (option)}
-						<option value={option}>{distance(option)}</option>
-					{/each}
-				</select>
+				<Select
+					id="radius"
+					title={t('settings.radius')}
+					value={radius}
+					options={catalogue.radius.options.map((o) => ({ value: o, label: distance(o) }))}
+					onselect={(o) => (radius = o)}
+				/>
 			</label>
 			<button onclick={locate} disabled={!map || locating}>
 				{locating ? t('area.locating') : t('area.locate')}

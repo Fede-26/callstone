@@ -2,6 +2,7 @@
 	import { app } from './app.svelte.ts';
 	import { distance } from './format.ts';
 	import { has, t, type Key } from './i18n.ts';
+	import Select from './Select.svelte';
 	import { catalogue, valid, type Name, type Setting } from './settings.ts';
 
 	let { name }: { name: Name } = $props();
@@ -10,7 +11,7 @@
 	let wrong = $state(false);
 
 	async function set(next: unknown) {
-		wrong = !valid(name, next);
+		wrong = !valid(name, next) || (s.type === 'text' && s.required === true && !next);
 		if (wrong || next === value) return;
 		await app.set({ [name]: next });
 		// Texts on the screen are already in the old language.
@@ -35,9 +36,13 @@
 		<small>{t(`settings.${name}.hint` as Key)}</small>
 	</label>
 	{#if s.type === 'choice'}
-		<select id={name} {value} onchange={(e) => set(s.options[e.currentTarget.selectedIndex])}>
-			{#each s.options as o (o)}<option value={o}>{option(o)}</option>{/each}
-		</select>
+		<Select
+			id={name}
+			title={t(`settings.${name}` as Key)}
+			value={value as string | number}
+			options={s.options.map((o) => ({ value: o, label: option(o) }))}
+			onselect={set}
+		/>
 	{:else if s.type === 'toggle'}
 		<input
 			id={name}
@@ -63,7 +68,7 @@
 			{has(`settings.${name}.wrong`) ? t(`settings.${name}.wrong` as Key) : t('settings.wrong')}
 		</p>
 	{/if}
-	{#if value !== s.default}
+	{#if value !== s.default && !(s.type === 'text' && s.required)}
 		<button onclick={() => set(s.default)}>{t('settings.reset')}</button>
 	{/if}
 </div>
@@ -85,7 +90,6 @@
 		font-size: 14px;
 		line-height: 1.35;
 	}
-	select,
 	input {
 		max-width: 44vw;
 	}

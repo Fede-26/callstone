@@ -6,6 +6,7 @@
 	import Header from '#lib/Header.svelte';
 	import { t } from '#lib/i18n.ts';
 	import Mark from '#lib/Mark.svelte';
+	import Select from '#lib/Select.svelte';
 	import { describe } from '#lib/symbols.ts';
 
 	const orders = ['recent', 'near', 'name'] as const;
@@ -54,9 +55,12 @@
 			placeholder={t('stations.search')}
 			aria-label={t('stations.search')}
 		/>
-		<select bind:value={order} aria-label={t('stations.order')}>
-			{#each orders as o (o)}<option value={o}>{t(`stations.order.${o}`)}</option>{/each}
-		</select>
+		<Select
+			title={t('stations.order')}
+			value={order}
+			options={orders.map((o) => ({ value: o, label: t(`stations.order.${o}`) }))}
+			onselect={(o) => (order = o)}
+		/>
 	</div>
 	<ul>
 		{#each found.slice(0, shown) as { station: s, from, kind } (s.name)}

@@ -70,5 +70,12 @@ export const simulated: Engine = {
 		return { revision, connection, stations: after < revision ? [...stations.values()] : [] };
 	},
 	track: async ({ name }) => ({ points: name === 'N0CALL-9' ? points : [] }),
-	clear: async () => stations.clear()
+	clear: async () => stations.clear(),
+	log: async () => ({
+		lines: [
+			{ time: start, text: 'Connecting to 192.0.2.1:14580, one of 2 for example.org' },
+			{ time: start + 80, text: '# Login by user not allowed' },
+			{ time: start + 2100, text: 'Connected to T2TEST' }
+		]
+	})
 };

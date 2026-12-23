@@ -44,7 +44,9 @@
 		<section class="card">
 			<h2>{t(`settings.page.${page}`)}</h2>
 			{#each plain(page) as { name } (name)}<Field {name} />{/each}
-			{#if page === 'connection'}
+			{#if page === 'appearance'}
+				<a class="button" href={resolve('/legend')}>{t('legend.title')}</a>
+			{:else if page === 'connection'}
 				<a class="button" href={resolve('/area')}>{t('connections.change')}</a>
 			{:else if page === 'data'}
 				<button onclick={clear}>{t('settings.clear')}</button>
@@ -57,6 +59,11 @@
 			{/if}
 		</section>
 	{/each}
+	<section class="card">
+		<h2>{t('log.title')}</h2>
+		<p class="soft">{t('settings.log.text')}</p>
+		<a class="button" href={resolve('/log')}>{t('settings.log.open')}</a>
+	</section>
 	<section class="card">
 		<h2>{t('settings.about')}</h2>
 		<p>Callstone {app.version}</p>

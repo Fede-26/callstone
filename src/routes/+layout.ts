@@ -16,9 +16,9 @@ export const load: LayoutLoad = async ({ url }) => {
 		speak(app.settings.language);
 		loaded = true;
 	}
-	const { latitude, start } = app.settings;
-	if (latitude === undefined) {
-		// First run: nothing works until there is an area to listen to.
+	const { callsign, latitude, start } = app.settings;
+	if (!callsign || latitude === undefined) {
+		// Nothing works without them: servers want a callsign also from those who only listen.
 		if (!['/welcome', '/area', '/licenses'].some((path) => url.pathname === path)) {
 			redirect(307, resolve('/welcome'));
 		}

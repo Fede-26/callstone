@@ -32,6 +32,8 @@ export type Connection = { since: number } & (
 );
 export type Changes = { revision: number; connection: Connection; stations: Station[] };
 
+export type LogLine = { time: number; text: string };
+
 /** The Kotlin side of the app: see EnginePlugin.kt. */
 export interface Engine {
 	load(): Promise<{ version: string; settings: Record<string, unknown> }>;
@@ -43,6 +45,8 @@ export interface Engine {
 	/** Points as [time, latitude, longitude], from the oldest. */
 	track(options: { name: string }): Promise<{ points: [number, number, number][] }>;
 	clear(): Promise<void>;
+	/** The last events of the connections, from the oldest. */
+	log(): Promise<{ lines: LogLine[] }>;
 }
 
 export const engine = registerPlugin<Engine>('Engine', {

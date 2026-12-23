@@ -32,7 +32,7 @@
 	const here = $derived(sections.find((s) => s.href === page.url.pathname));
 
 	/** During the first run there is nowhere else to go. */
-	const ready = $derived(app.settings.latitude !== undefined);
+	const ready = $derived(app.settings.latitude !== undefined && app.settings.callsign !== '');
 	const connection = $derived(app.connection);
 	const retry = $derived(
 		connection.state === 'waiting' ? Math.max(0, Math.ceil((connection.retry - app.now) / 1000)) : 0

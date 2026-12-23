@@ -7,6 +7,7 @@ import top.zotti.callstone.engine.connection.AprsIs
  */
 class Engine(saved: List<Station> = emptyList(), private val now: () -> Long = System::currentTimeMillis) {
     val stations = Stations(saved)
+    val log = Log(now)
 
     /** Null while Callstone does not listen. */
     @Volatile
@@ -44,12 +45,15 @@ class Engine(saved: List<Station> = emptyList(), private val now: () -> Long = S
         if (wanted == null) return
         client = AprsIs(
             wanted,
+            log = log::add,
             onState = { if (mine == current) become(it) },
             onPacket = { if (mine == current) stations.hear(it, now()) },
         )
     }
 
     private fun become(state: AprsIs.State?) {
+        if (state is AprsIs.State.Connected) log.add("Connected to ${state.server}")
+        if (state == null) log.add("Stopped")
         since = now()
         connection = state
     }

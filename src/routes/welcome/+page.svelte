@@ -8,24 +8,20 @@
 	let callsign = $state(app.settings.callsign);
 	let wrong = $state(false);
 
-	async function next(event?: SubmitEvent) {
-		event?.preventDefault();
-		const clean = event ? callsign.trim().toUpperCase() : '';
-		wrong = event !== undefined && (!clean || !valid('callsign', clean));
+	async function next(event: SubmitEvent) {
+		event.preventDefault();
+		const clean = callsign.trim().toUpperCase();
+		wrong = !clean || !valid('callsign', clean);
 		if (wrong) return;
 		await app.set({ callsign: clean });
-		goto(resolve('/area'));
+		// The area is already there after an update from a version that did not ask for the callsign.
+		if (app.settings.latitude === undefined) goto(resolve('/area'));
+		else goto(resolve('/'), { replaceState: true });
 	}
 </script>
 
 <h1>{t('welcome.title')}</h1>
 <p class="soft">{t('welcome.intro')}</p>
-
-<section class="card">
-	<h2>{t('welcome.listen')}</h2>
-	<p class="soft">{t('welcome.listenHint')}</p>
-	<button class="primary" onclick={() => next()}>{t('welcome.listenButton')}</button>
-</section>
 
 <form class="card" onsubmit={next}>
 	<h2><label for="callsign">{t('welcome.callsign')}</label></h2>
@@ -40,7 +36,7 @@
 		spellcheck="false"
 		aria-invalid={wrong}
 	/>
-	<button>{t('welcome.continue')}</button>
+	<button class="primary">{t('welcome.continue')}</button>
 	{#if wrong}<p class="bad" role="alert">{t('settings.callsign.wrong')}</p>{/if}
 </form>
 

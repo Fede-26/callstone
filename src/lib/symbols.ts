@@ -5,9 +5,12 @@ import data from './symbols.json' with { type: 'json' };
 export type Path = string | [width: number, path: string];
 
 const icons = data.icons as unknown as Record<string, Path[]>;
-const tables = [data.primary, data.alternate] as unknown as Record<string, [string, string]>[];
+const tables = [data.primary, data.alternate] as unknown as Record<
+	string,
+	[icon: string, category: Category]
+>[];
 
-const colors: Record<string, string> = {
+const colors = {
 	digipeater: '#2c7a45',
 	repeater: '#97590f',
 	network: '#4b5f9e',
@@ -20,6 +23,8 @@ const colors: Record<string, string> = {
 	emergency: '#b23b32',
 	other: '#66645f'
 };
+export type Category = keyof typeof colors;
+export const categories = Object.keys(colors) as Category[];
 
 /** Left out of static/aprs-symbols: they are trademarks. */
 const missing = ['/M', '/Z', '\\K'];
@@ -28,7 +33,7 @@ const missing = ['/M', '/Z', '\\K'];
 export function describe(symbol: string) {
 	const [table, code] = symbol;
 	const alternate = table === '/' ? 0 : 1;
-	const [icon, category] = tables[alternate][code] ?? ['point', 'other'];
+	const [icon, category] = tables[alternate][code] ?? (['point', 'other'] as const);
 	const key = `symbol.${icon}`;
 	const index = code.charCodeAt(0) - 33;
 	return {
@@ -42,6 +47,31 @@ export function describe(symbol: string) {
 			? undefined
 			: { sheet: alternate, column: index % 16, row: Math.floor(index / 16) }
 	};
+}
+
+/**
+ * Every symbol with a meaning, by icon. Many symbols share an icon of Callstone, while the original drawings
+ * all differ: [apart] keeps each symbol on its own.
+ */
+export function legend(apart: boolean) {
+	const entries = new Map<
+		string,
+		{ category: Category; key: string; name: string; symbols: string[] }
+	>();
+	tables.forEach((table, alternate) => {
+		for (const [code, [icon, category]] of Object.entries(table)) {
+			const symbol = '/\\'[alternate] + code;
+			const id = apart ? symbol : `${icon} ${category}`;
+			const known = entries.get(id);
+			if (known) {
+				known.symbols.push(symbol);
+				continue;
+			}
+			const { key, name } = describe(symbol);
+			entries.set(id, { category, key, name, symbols: [symbol] });
+		}
+	});
+	return [...entries.values()];
 }
 
 export const sheet = (n: number) => `/aprs-symbols/${n}.png`;
