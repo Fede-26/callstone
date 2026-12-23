@@ -17,7 +17,7 @@ An APRS client receives packets, acknowledges messages and sends beacons while t
 
 ## The bridge
 
-`EnginePlugin.kt` and `src/lib/engine.ts` are the two sides of the bridge between interface and engine. In a desktop browser, `engine.ts` simulates the engine.
+`EnginePlugin.kt` and `src/lib/engine.ts` are the two sides of the bridge between interface and engine. In a desktop browser, `engine.browser.ts` simulates the engine.
 
 The interface asks for the changes once a second while it is on the screen.
 
@@ -32,6 +32,12 @@ The interface asks for the changes once a second while it is on the screen.
 `AprsIs.kt` leaves a server as soon as it refuses or stays silent, and tries every address before it makes the waits longer.
 
 `Log.kt` keeps the last 500 events of the connections in memory, without the passcode. The user reads and copies them from the settings.
+
+## Stations in the same place
+
+`src/lib/crowd.ts` decides how the map shows stations that hide each other. From afar, symbols that touch become dots. From zoom 10 on, those
+that still hide each other open in an arc, each with a line to their place. The places in the arc follow the names, so a new packet does not
+move them.
 
 ## Internet and radio together
 

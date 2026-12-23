@@ -9,7 +9,7 @@ pnpm install
 pnpm dev
 ```
 
-The interface opens in a desktop browser, where `src/lib/engine.ts` simulates the radio engine.
+The interface opens in a desktop browser, where `src/lib/engine.browser.ts` simulates the radio engine.
 
 Before you open a pull request:
 

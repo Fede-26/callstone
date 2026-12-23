@@ -2,17 +2,32 @@
 
 An open-source APRS client for Android, for licensed amateur radio operators.
 
+<p>
+  <img src="docs/images/map.jpg" width="24%" alt="Map with the stations, three of them in the same place on an arc">
+  <img src="docs/images/stations.jpg" width="24%" alt="List of stations with distance, time and frequency">
+  <img src="docs/images/conversation.jpg" width="24%" alt="Conversation with a delivered message">
+  <img src="docs/images/connections.jpg" width="24%" alt="Switches for APRS-IS and for the radio">
+</p>
+
+The stations in the pictures are invented.
+
+## What it does
+
+- Shows the stations around you on a map and in a list, with distance, last packet and radio frequency.
+- Exchanges messages and repeats them until the acknowledgement arrives.
+- Sends your position, fixed or from the GPS, with the precision you choose. It works with the screen off too.
+- Uses APRS-IS over the Internet, a radio through a [KISS TNC over TCP](docs/how-to/connect-a-radio.md), or both together.
+- Keeps settings, messages and history on the phone. It talks directly to the APRS-IS server, the TNC and the map provider.
+- Speaks English and Italian.
+
 ## Status
 
-Early development. Callstone receives APRS-IS and shows the stations on a map and in a list. It exchanges messages and sends your
-position, also with the screen off. It also works with a radio, through a KISS TNC over TCP such as Direwolf. Bluetooth and USB come next.
+Early development. TNCs over Bluetooth and USB come next. The radio connection has been tested with Direwolf, not on the air yet.
 
-## Goals
+## Install
 
-- Live APRS-IS feed with a map, a station list and messages.
-- Connection to KISS TNCs over TCP, Bluetooth and USB.
-- Settings, messages and history stored on the phone. The app talks directly to the APRS-IS server, the TNCs and the map provider.
-- English and Italian.
+Callstone needs Android 8 or later. Download the APK from the [releases](https://github.com/Fede-26/callstone/releases), or add the address of
+this repository to [Obtainium](https://github.com/ImranR98/Obtainium) to receive the updates.
 
 ## Documentation
 
@@ -22,8 +37,8 @@ See [`docs/`](docs/README.md), organised with [Diátaxis](https://diataxis.fr/).
 
 You need an amateur radio licence to transmit. Your callsign, position and messages are public on APRS.
 
-Callstone transmits only after you enter your APRS-IS passcode. It sends your position only after you turn that on and choose its
-precision. One switch in the settings stops every transmission.
+Callstone sends to APRS-IS only after you enter your passcode, and to the radio only after you turn on its transmission. Each has its own
+switch in Connections. Callstone sends your position only after you turn that on and choose its precision.
 
 ## Licence
 
