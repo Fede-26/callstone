@@ -142,6 +142,7 @@
 	"settings.coordinates.decimal": "Decimal degrees",
 	"settings.coordinates.minutes": "Degrees and minutes",
 	"settings.coordinates.locator": "Locator",
+	"settings.coordinates.plus": "Plus Code",
 	"settings.keepDays": "Keep data for",
 	"settings.keepDays.hint": "Older stations and tracks are deleted.",
 	"settings.keepDays.1": "1 day",

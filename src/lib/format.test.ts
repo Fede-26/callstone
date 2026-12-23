@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { age, between, coordinates, distance, locator } from './format.ts';
+import { age, between, coordinates, distance, locator, plusCode } from './format.ts';
 import en from '../locales/en.json' with { type: 'json' };
 import { describe as symbol } from './symbols.ts';
 import data from './symbols.json' with { type: 'json' };
@@ -39,4 +39,12 @@ it('knows every symbol', () => {
 	}
 	expect(symbol('L&')).toMatchObject({ overlay: 'L', name: 'Gateway' });
 	expect(symbol('/M').original).toBeUndefined();
+});
+
+it('writes Plus Codes', () => {
+	// From the test data of github.com/google/open-location-code.
+	expect(plusCode(20.3700625, 2.7821875)).toBe('7FG49QCJ+2V');
+	expect(plusCode(47.0000625, 8.0000625)).toBe('8FVC2222+22');
+	expect(plusCode(-41.2730625, 174.7859375)).toBe('4VCPPQGP+Q9');
+	expect(plusCode(90, 1)).toBe('CFX3X2X2+X2');
 });

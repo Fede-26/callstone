@@ -2,6 +2,7 @@
 	import '../app.css';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { Capacitor, SystemBars, type SystemBarsStyle } from '@capacitor/core';
 	import { app } from '#lib/app.svelte.ts';
 	import { locale, t } from '#lib/i18n.ts';
 
@@ -41,7 +42,10 @@
 	document.documentElement.lang = locale;
 	$effect(() => {
 		const { theme } = app.settings;
-		document.documentElement.style.colorScheme = theme === 'system' ? 'light dark' : theme;
+		document.documentElement.dataset.theme = theme;
+		// The name is that of the background: the icons have the opposite colour.
+		const style = { system: 'DEFAULT', light: 'LIGHT', dark: 'DARK' }[theme] as SystemBarsStyle;
+		if (Capacitor.isNativePlatform()) SystemBars.setStyle({ style });
 	});
 	$effect(() => app.follow());
 </script>

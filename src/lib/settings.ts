@@ -85,7 +85,7 @@ export const catalogue = {
 		page: 'general',
 		type: 'choice',
 		default: 'decimal',
-		options: ['decimal', 'minutes', 'locator']
+		options: ['decimal', 'minutes', 'locator', 'plus']
 	},
 	keepDays: { page: 'data', type: 'choice', default: 7, options: [1, 7, 30] }
 } as const satisfies Record<string, Setting>;

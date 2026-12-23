@@ -32,6 +32,7 @@ export function coordinates(
 	format = app.settings.coordinates
 ): string {
 	if (format === 'locator') return locator(latitude, longitude);
+	if (format === 'plus') return plusCode(latitude, longitude);
 	if (format === 'decimal') return `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
 	const part = (value: number, letters: string, width: number) => {
 		// In hundredths of a minute, so that 59.999 becomes a whole degree.
@@ -80,4 +81,21 @@ export function fromCentre(point: Point): { km: number; text: string } | undefin
 	if (latitude === undefined || longitude === undefined) return;
 	const { km, bearing } = between({ latitude, longitude }, point);
 	return { km, text: `${distance(km)} ${compass(bearing)}` };
+}
+
+/** A full Plus Code of 10 digits, about 14 metres wide: see github.com/google/open-location-code. */
+export function plusCode(latitude: number, longitude: number): string {
+	const digits = '23456789CFGHJMPQRVWX';
+	// In cells of 1/8000 of a degree. Rounding first keeps a point on the edge of a cell inside it.
+	const cells = (degrees: number) => Math.floor(Math.round(degrees * 8e8) / 1e5);
+	// The north pole belongs to the last row.
+	let y = Math.min(cells(latitude) + 90 * 8000, 180 * 8000 - 1);
+	let x = (cells(longitude) + 3 * 180 * 8000) % (360 * 8000);
+	let code = '';
+	for (let pair = 0; pair < 5; pair++) {
+		code = digits[y % 20] + digits[x % 20] + code;
+		y = Math.floor(y / 20);
+		x = Math.floor(x / 20);
+	}
+	return `${code.slice(0, 8)}+${code.slice(8)}`;
 }

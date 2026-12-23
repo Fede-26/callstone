@@ -126,7 +126,7 @@ class AprsIs(
                         socket.soTimeout = timing.silence
                     }
                 }
-                if (!isClosed()) log("The server closed the connection")
+                if (!isClosed()) log("Connection closed")
             } catch (e: IOException) {
                 if (!isClosed()) log("$e")
             }

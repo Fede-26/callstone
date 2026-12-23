@@ -16,6 +16,16 @@
 	--left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
 	--right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
 }
+/*
+ * The choice of the user. It must be a rule of this file: for older WebViews the build turns light-dark() into
+ * variables that change only where it finds color-scheme.
+ */
+:root[data-theme='light'] {
+	color-scheme: light;
+}
+:root[data-theme='dark'] {
+	color-scheme: dark;
+}
 * {
 	box-sizing: border-box;
 	min-width: 0;

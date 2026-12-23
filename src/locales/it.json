@@ -142,6 +142,7 @@
 	"settings.coordinates.decimal": "Gradi decimali",
 	"settings.coordinates.minutes": "Gradi e minuti",
 	"settings.coordinates.locator": "Locatore",
+	"settings.coordinates.plus": "Plus Code",
 	"settings.keepDays": "Conserva i dati per",
 	"settings.keepDays.hint": "Stazioni e tracce più vecchie vengono cancellate.",
 	"settings.keepDays.1": "1 giorno",
