@@ -1,0 +1,9 @@
+.DS_Store
+
+# Signing keys and local configuration must never be committed.
+*.jks
+*.keystore
+.env
+.env.*
+!.env.example
+local.properties
