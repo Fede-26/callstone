@@ -1,8 +1,24 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import type { Snippet } from 'svelte';
 	import { t } from './i18n.ts';
 
-	let { title, back = false }: { title: string; back?: boolean } = $props();
+	let {
+		title,
+		back = false,
+		hint,
+		mark,
+		action
+	}: {
+		title: string;
+		back?: boolean;
+		/** A line under the title. */
+		hint?: string;
+		/** Before the title. */
+		mark?: Snippet;
+		/** At the end. */
+		action?: Snippet;
+	} = $props();
 </script>
 
 <header>
@@ -11,7 +27,12 @@
 			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
 		</button>
 	{/if}
-	<h1>{title}</h1>
+	{@render mark?.()}
+	<div>
+		<h1 class={{ small: hint }}>{title}</h1>
+		{#if hint}<small>{hint}</small>{/if}
+	</div>
+	{@render action?.()}
 	{#if !back}
 		<a class="round" href={resolve('/settings')} aria-label={t('settings.title')}>
 			<svg viewBox="0 0 24 24" aria-hidden="true">
@@ -37,8 +58,17 @@
 	a {
 		margin-right: -13px;
 	}
-	h1 {
+	div {
 		flex: 1;
+	}
+	.small {
+		font-size: 22px;
+	}
+	small {
+		color: var(--soft);
+		font-size: 14px;
+	}
+	h1 {
 		margin: 0;
 		overflow-wrap: anywhere;
 	}

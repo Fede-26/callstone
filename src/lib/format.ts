@@ -13,6 +13,24 @@ export function age(time: number, now = app.now): string {
 	return t('age.days', { n: Math.floor(minutes / 1440) });
 }
 
+/** Of the day, as the phone writes it. */
+export const clock = (time: number) =>
+	new Date(time).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+/** "today", "yesterday", then the date. */
+export function day(time: number, now = app.now): string {
+	const start = (t: number) => new Date(t).setHours(0, 0, 0, 0);
+	// Rounded: with daylight saving time a day can have 23 or 25 hours.
+	const days = Math.round((start(now) - start(time)) / 86_400_000);
+	if (days < 2)
+		return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(-days, 'day');
+	return new Date(time).toLocaleDateString(locale, {
+		weekday: 'long',
+		day: 'numeric',
+		month: 'long'
+	});
+}
+
 export function distance(km: number, units = app.settings.units): string {
 	const value = units === 'imperial' ? km / 1.609344 : km;
 	return `${number(value, value < 10 ? 1 : 0)} ${units === 'imperial' ? 'mi' : 'km'}`;

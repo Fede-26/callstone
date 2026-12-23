@@ -2,6 +2,7 @@
 	color-scheme: light dark;
 	--bg: light-dark(#faf9f7, #20211f);
 	--card: light-dark(#fff, #2b2d2b);
+	--bubble: light-dark(#efede8, #31332f);
 	--ink: light-dark(#1b1c1a, #f6f5f2);
 	--soft: light-dark(#66645f, #aaa8a1);
 	--line: light-dark(#e5e3df, #484a47);

@@ -14,6 +14,9 @@ export const received = (m: Message) => m.state === 'unread' || m.state === 'rea
 /** How far a message of the user went. Empty for a received one. */
 export const progress = (m: Message) =>
 	m.state === 'unread' || m.state === 'read' ? '' : t(`messages.${m.state}`);
+/** The icon of the state of a message of the user. */
+export const mark = (m: Message) =>
+	failed(m) ? 'x' : m.state === 'delivered' ? 'checks' : m.state === 'sent' ? 'check' : 'clock';
 export const failed = (m: Message) =>
 	m.state === 'unanswered' || m.state === 'expired' || m.state === 'rejected';
 

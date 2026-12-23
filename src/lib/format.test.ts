@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { age, between, coordinates, distance, locator, plusCode } from './format.ts';
+import { age, between, coordinates, day, distance, locator, plusCode } from './format.ts';
 import en from '../locales/en.json' with { type: 'json' };
 import { describe as symbol } from './symbols.ts';
 import data from './symbols.json' with { type: 'json' };
@@ -8,6 +8,14 @@ it('tells ages in one unit', () => {
 	const minute = 60_000;
 	const texts = [0, 5, 59, 60, 47 * 60, 48 * 60].map((n) => age(0, n * minute));
 	expect(texts).toEqual(['now', '5 min ago', '59 min ago', '1 h ago', '47 h ago', '2 days ago']);
+});
+
+it('tells the day of a message', () => {
+	const now = new Date(2026, 2, 30, 0, 5).getTime();
+	expect(day(new Date(2026, 2, 30, 0, 1).getTime(), now)).toBe('today');
+	// The day before has 23 hours in much of Europe.
+	expect(day(new Date(2026, 2, 29, 0, 1).getTime(), now)).toBe('yesterday');
+	expect(day(new Date(2026, 2, 28, 23, 59).getTime(), now)).toBe('Saturday, March 28');
 });
 
 it('measures distance and direction', () => {
