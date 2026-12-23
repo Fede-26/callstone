@@ -3,8 +3,10 @@
 	import { app } from '#lib/app.svelte.ts';
 	import { engine } from '#lib/engine.ts';
 	import { age, coordinates, distance } from '#lib/format.ts';
+	import Field from '#lib/Field.svelte';
 	import Header from '#lib/Header.svelte';
 	import Icon from '#lib/Icon.svelte';
+	import Passcode from '#lib/Passcode.svelte';
 	import { t, type Key } from '#lib/i18n.ts';
 
 	const c = $derived(app.internet);
@@ -79,23 +81,30 @@
 		</span>
 		<Icon name="chevron-right" />
 	</a>
-	{#if c.state === 'connected' || !s.callsign || !app.passcode || !s.transmit}
-		<a class="item" href={resolve('/settings')}>
+	{#if app.passcode}
+		<label class="item">
 			<Icon name="send" />
 			<span>
-				{t('settings.transmit')}
+				{t('connections.transmit')}
 				<small>
-					{#if c.state === 'connected' && c.verified}
-						{t('connections.verified', { callsign: s.callsign })}
-					{:else if s.callsign && app.passcode && s.transmit}
+					{#if !s.transmit}
+						{t('connections.receiveOnly')}
+					{:else if c.state === 'connected' && !c.verified}
 						{t('connections.notVerified', { callsign: s.callsign })}
 					{:else}
-						{t('connections.receiveOnly')}
+						{t('connections.transmits', { callsign: s.callsign })}
 					{/if}
 				</small>
 			</span>
-			<Icon name="chevron-right" />
-		</a>
+			<input
+				type="checkbox"
+				role="switch"
+				checked={s.transmit}
+				onchange={(e) => app.set({ transmit: e.currentTarget.checked })}
+			/>
+		</label>
+	{:else}
+		<Passcode />
 	{/if}
 </section>
 
@@ -153,22 +162,30 @@
 			</button>
 		{/if}
 	{/if}
-	<a class="item" href={resolve('/settings')}>
-		<Icon name={s.tncHost ? 'send' : 'antenna'} />
-		<span>
-			{t(s.tncHost ? 'settings.tncTransmit' : 'connections.tnc.add')}
-			<small>
-				{#if !s.tncHost}
-					{t('connections.tnc.hint')}
-				{:else if !s.tncTransmit}
-					{t('connections.receiveOnly')}
-				{:else if unfit}
-					{t('connections.tnc.unfit')}
-				{:else}
-					{t('connections.tnc.transmits', { callsign: s.callsign })}
-				{/if}
-			</small>
-		</span>
-		<Icon name="chevron-right" />
-	</a>
+	{#if s.tncHost}
+		<label class="item">
+			<Icon name="send" />
+			<span>
+				{t('connections.transmit')}
+				<small>
+					{#if !s.tncTransmit}
+						{t('connections.receiveOnly')}
+					{:else if unfit}
+						{t('connections.tnc.unfit')}
+					{:else}
+						{t('connections.transmits', { callsign: s.callsign })}
+					{/if}
+				</small>
+			</span>
+			<input
+				type="checkbox"
+				role="switch"
+				checked={s.tncTransmit}
+				onchange={(e) => app.set({ tncTransmit: e.currentTarget.checked })}
+			/>
+		</label>
+	{:else}
+		<Field name="tncHost" />
+		<p class="soft">{t('connections.tnc.hint')}</p>
+	{/if}
 </section>
