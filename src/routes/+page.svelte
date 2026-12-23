@@ -9,7 +9,7 @@
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
 	import type * as GeoJSON from 'geojson';
-	import type { GeoJSONSource, Map } from 'maplibre-gl';
+	import type { ExpressionSpecification, GeoJSONSource, Map } from 'maplibre-gl';
 	import { app } from '#lib/app.svelte.ts';
 	import { crowded, shrink } from '#lib/crowd.ts';
 	import { engine } from '#lib/engine.ts';
@@ -25,6 +25,7 @@
 	let selected = $state(page.url.searchParams.get('station'));
 	const station = $derived(selected ? app.stations.get(selected) : undefined);
 
+	const isDot: ExpressionSpecification = ['boolean', ['feature-state', 'dot'], false];
 	const OLD = 30 * 60_000;
 	const features = $derived.by((): GeoJSON.FeatureCollection<GeoJSON.Point> => {
 		const { mapAge, objects, symbols } = settings;
@@ -56,22 +57,12 @@
 
 	/** In quarters, so that a pinch does not compare the stations at each frame. */
 	let zoom = $state(shrink.to);
-	/** Where symbols would touch there are dots, except for the selected station. */
-	const drawn = $derived.by((): GeoJSON.FeatureCollection => {
-		const near = crowded(
+	const near = $derived(
+		crowded(
 			features.features.map((f) => f.geometry.coordinates as [number, number]),
 			zoom
-		);
-		return {
-			type: 'FeatureCollection',
-			features: features.features.map((f, i) => {
-				const full = f.properties!.name === selected;
-				// The selected station stays above all the others.
-				const order = full ? 1e9 : f.properties!.order;
-				return { ...f, properties: { ...f.properties, full, order, dot: near[i] && !full } };
-			})
-		};
-	});
+		)
+	);
 
 	function open(container: HTMLElement) {
 		// Without untrack each new packet would build the map again.
@@ -109,9 +100,10 @@
 			data: circle(settings.latitude!, settings.longitude!, settings.radius)
 		});
 		map.addSource('track', { type: 'geojson', data: empty });
-		map.addSource('stations', { type: 'geojson', data: empty });
+		map.addSource('stations', { type: 'geojson', data: empty, promoteId: 'name' });
 		// The names have their own source: without a network their letters are missing, and the symbols still show.
-		map.addSource('names', { type: 'geojson', data: empty });
+		map.addSource('names', { type: 'geojson', data: empty, promoteId: 'name' });
+		map.addSource('selected', { type: 'geojson', data: empty });
 		map.addLayer({
 			id: 'area',
 			type: 'line',
@@ -128,48 +120,45 @@
 		const readZoom = () => (zoom = Math.round(map.getZoom() * 4) / 4);
 		readZoom();
 		map.on('zoom', readZoom);
+		// Dots and symbols are both always there, and the state of a station tells which one shows. A filter would
+		// load all the stations again while the user zooms.
+		const shown = (when: ExpressionSpecification): ExpressionSpecification => [
+			'case',
+			when,
+			['get', 'opacity'],
+			0
+		];
 		map.addLayer({
 			id: 'dots',
 			type: 'circle',
 			source: 'stations',
-			filter: ['get', 'dot'],
 			layout: { 'circle-sort-key': ['get', 'order'] },
 			paint: {
 				'circle-color': ['get', 'color'],
 				'circle-radius': 5,
 				'circle-stroke-color': '#fff',
 				'circle-stroke-width': 1.5,
-				'circle-opacity': ['get', 'opacity'],
-				'circle-stroke-opacity': ['get', 'opacity']
+				'circle-opacity': shown(isDot),
+				'circle-stroke-opacity': shown(isDot)
 			}
 		});
 		map.addLayer({
 			id: 'stations',
 			type: 'symbol',
 			source: 'stations',
-			filter: ['!', ['get', 'dot']],
 			layout: {
-				'icon-size': [
-					'interpolate',
-					['linear'],
-					['zoom'],
-					shrink.from,
-					['case', ['get', 'full'], 1, shrink.least],
-					shrink.to,
-					1
-				],
 				'icon-image': ['get', 'icon'],
+				'icon-size': ['interpolate', ['linear'], ['zoom'], shrink.from, shrink.least, shrink.to, 1],
 				'icon-allow-overlap': true,
 				'symbol-sort-key': ['get', 'order']
 			},
-			paint: { 'icon-opacity': ['get', 'opacity'] }
+			paint: { 'icon-opacity': shown(['!', isDot]) }
 		});
 		if (settings.mapLabels) {
 			map.addLayer({
 				id: 'names',
 				type: 'symbol',
 				source: 'names',
-				filter: ['!', ['get', 'dot']],
 				minzoom: 8,
 				layout: {
 					'text-field': ['get', 'name'],
@@ -179,12 +168,20 @@
 					'text-anchor': 'top'
 				},
 				paint: {
+					'text-opacity': ['case', isDot, 0, 1],
 					'text-color': isDark() ? '#f6f5f2' : '#1b1c1a',
 					'text-halo-color': isDark() ? '#20211f' : '#fff',
 					'text-halo-width': 1.5
 				}
 			});
 		}
+		// The selected station, at full size above all the others.
+		map.addLayer({
+			id: 'selected',
+			type: 'symbol',
+			source: 'selected',
+			layout: { 'icon-image': ['get', 'icon'], 'icon-allow-overlap': true }
+		});
 		map.on('click', ({ point }) => {
 			const { x, y } = point;
 			// A finger is wider than a symbol.
@@ -203,8 +200,27 @@
 	}
 
 	$effect(() => {
-		map?.getSource<GeoJSONSource>('stations')?.setData(drawn);
-		map?.getSource<GeoJSONSource>('names')?.setData(drawn);
+		map?.getSource<GeoJSONSource>('stations')?.setData(features);
+		map?.getSource<GeoJSONSource>('names')?.setData(features);
+	});
+	$effect(() => {
+		const feature = features.features.filter((f) => f.properties!.name === selected);
+		map
+			?.getSource<GeoJSONSource>('selected')
+			?.setData({ type: 'FeatureCollection', features: feature });
+	});
+
+	/** Whether each station is a dot, as the map knows it. */
+	const dots: Record<string, boolean> = {};
+	$effect(() => {
+		if (!map) return;
+		features.features.forEach((f, i) => {
+			const id: string = f.properties!.name;
+			if ((dots[id] ?? false) === near[i]) return;
+			dots[id] = near[i];
+			for (const source of ['stations', 'names'])
+				map!.setFeatureState({ source, id }, { dot: near[i] });
+		});
 	});
 
 	$effect(() => {

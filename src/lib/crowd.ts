@@ -1,5 +1,5 @@
 /** Symbols are at half size up to the first zoom, and at full size from the second one. */
-export const shrink = { from: 6, to: 11, least: 0.5 };
+export const shrink = { from: 7, to: 10, least: 0.5 };
 
 /** Side of a symbol on the map at full size, in pixels. */
 const side = 32;

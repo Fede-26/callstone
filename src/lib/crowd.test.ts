@@ -2,14 +2,14 @@ import { expect, it } from 'vitest';
 import { crowded } from './crowd.ts';
 
 it('finds the symbols that touch, by zoom', () => {
-	// The first two are 0.1 degrees apart: 18 pixels at zoom 7, 146 at zoom 10.
+	// The first two are 0.1 degrees apart: 13 pixels at zoom 6.5, 73 at zoom 9.
 	const points: [number, number][] = [
 		[2, 48],
 		[2.1, 48],
 		[5, 48]
 	];
-	expect(crowded(points, 7)).toEqual([true, true, false]);
-	expect(crowded(points, 10)).toEqual([false, false, false]);
+	expect(crowded(points, 6.5)).toEqual([true, true, false]);
+	expect(crowded(points, 9)).toEqual([false, false, false]);
 });
 
 it('never finds any at full size', () => {
@@ -17,8 +17,8 @@ it('never finds any at full size', () => {
 		[2, 48],
 		[2, 48]
 	];
-	expect(crowded(points, 10.9)).toEqual([true, true]);
-	expect(crowded(points, 11)).toEqual([false, false]);
+	expect(crowded(points, 9.9)).toEqual([true, true]);
+	expect(crowded(points, 10)).toEqual([false, false]);
 });
 
 it('agrees with the comparison of every pair', () => {
