@@ -8,6 +8,7 @@ import top.zotti.callstone.engine.Engine
 import top.zotti.callstone.engine.Fix
 import top.zotti.callstone.engine.Message
 import top.zotti.callstone.engine.connection.AprsIs
+import top.zotti.callstone.engine.connection.Tnc
 import java.util.Locale
 
 /** The engine with its settings and its database: one for the whole app, shared by the interface and the service. */
@@ -31,13 +32,39 @@ class Radio private constructor(context: Context) {
         get() = JSONObject(preferences.getString("settings", null) ?: "{}")
         set(value) = preferences.edit { putString("settings", value.toString()) }
 
-    /** Whether the user wants to listen. It survives a restart of the app. */
+    /** Whether the user wants to listen to APRS-IS. It survives a restart of the app. */
     var listening: Boolean
         get() = preferences.getBoolean("listening", false)
         set(value) = preferences.edit { putBoolean("listening", value) }
 
-    /** Null if the settings do not allow a connection yet. */
+    /** The same for the radio. */
+    var listeningTnc: Boolean
+        get() = preferences.getBoolean("listeningTnc", false)
+        set(value) = preferences.edit { putBoolean("listeningTnc", value) }
+
+    val active get() = listening || listeningTnc
+
+    /** Null if the user does not want the radio, or if the settings are not complete. */
+    fun tnc(): Tnc.Settings? {
+        val s = settings
+        if (!listeningTnc) return null
+        return try {
+            Tnc.Settings(
+                callsign = s.optString("callsign"),
+                host = s.optString("tncHost"),
+                port = s.optInt("tncPort", 8001),
+                // Off until the user turns it on: it needs a licence, and the channel is shared.
+                transmit = s.optBoolean("tncTransmit", false),
+                path = s.optString("tncPath").split(',').filter(String::isNotEmpty),
+            )
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
+
+    /** Null if the user does not want APRS-IS, or if the settings do not allow a connection yet. */
     fun feed(): AprsIs.Settings? {
+        if (!listening) return null
         val s = settings
         val filter = s.optString("filter").ifBlank {
             if (!s.has("latitude") || !s.has("longitude")) return null
@@ -48,7 +75,7 @@ class Radio private constructor(context: Context) {
             AprsIs.Settings(
                 // Without one this throws: many servers refuse placeholders such as N0CALL.
                 callsign = s.optString("callsign"),
-                // Without it the server passes nothing on, so this is also the switch that stops every transmission.
+                // Without it the server passes nothing on, so this is also the switch that stops every transmission to it.
                 passcode = if (s.optBoolean("transmit", true)) passcode.value else null,
                 filter = filter,
                 version = version,
@@ -62,7 +89,8 @@ class Radio private constructor(context: Context) {
 
     /** How to send the position now and then, or null if the user did not turn it on. */
     fun beacon(): Beacon? {
-        if (!settings.optBoolean("transmit", true) || !passcode.exists) return null
+        val internet = settings.optBoolean("transmit", true) && passcode.exists
+        if (!internet && tnc()?.transmit != true) return null
         val saved = settings.optJSONObject("beacon") ?: return null
         val mode = Beacon.Mode.entries.find { it.name.lowercase() == saved.optString("mode") } ?: return null
         // The user chooses how much to hide, so nothing leaves without that choice.

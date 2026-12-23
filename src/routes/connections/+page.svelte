@@ -7,9 +7,13 @@
 	import Icon from '#lib/Icon.svelte';
 	import { t, type Key } from '#lib/i18n.ts';
 
-	const c = $derived(app.connection);
+	const c = $derived(app.internet);
+	const r = $derived(app.tnc);
 	const s = $derived(app.settings);
 	let busy = $state(false);
+
+	/** What does not fit in a frame of the radio: see Ax25.kt. */
+	const unfit = $derived(!/^[A-Z0-9]+(-(\d|1[0-5]))?$/.test(s.callsign));
 
 	async function run(action: Promise<void>) {
 		busy = true;
@@ -45,11 +49,15 @@
 			role="switch"
 			checked={c.state !== 'off'}
 			disabled={busy}
-			onchange={(e) => run(engine.listen({ on: e.currentTarget.checked }))}
+			onchange={(e) => run(engine.listen({ line: 'internet', on: e.currentTarget.checked }))}
 		/>
 	</label>
 	{#if c.state === 'waiting'}
-		<button class="item" disabled={busy} onclick={() => run(engine.reconnect())}>
+		<button
+			class="item"
+			disabled={busy}
+			onclick={() => run(engine.reconnect({ line: 'internet' }))}
+		>
 			<Icon name="refresh" />
 			{t('connections.retry')}
 		</button>
@@ -115,8 +123,52 @@
 
 <section class="part">
 	<h2>{t('connections.tnc')}</h2>
-	<div class="item">
-		<Icon name="antenna" />
-		<span class="soft">{t('connections.tncHint')}</span>
-	</div>
+	{#if s.tncHost}
+		<label class="item">
+			<Icon name="antenna" />
+			<span>
+				{t('connections.listen')}
+				<small aria-live="polite">
+					{#if r.state === 'connected'}
+						{t('connections.connected', { server: r.server, age: age(r.since) })}
+					{:else if r.state === 'waiting'}
+						{t(r.reason === 'lost' ? 'connections.lost' : 'connections.tnc.unreachable')}
+					{:else}
+						{t(`connections.${r.state}`)}
+					{/if}
+				</small>
+			</span>
+			<input
+				type="checkbox"
+				role="switch"
+				checked={r.state !== 'off'}
+				disabled={busy}
+				onchange={(e) => run(engine.listen({ line: 'tnc', on: e.currentTarget.checked }))}
+			/>
+		</label>
+		{#if r.state === 'waiting'}
+			<button class="item" disabled={busy} onclick={() => run(engine.reconnect({ line: 'tnc' }))}>
+				<Icon name="refresh" />
+				{t('connections.retry')}
+			</button>
+		{/if}
+	{/if}
+	<a class="item" href={resolve('/settings')}>
+		<Icon name={s.tncHost ? 'send' : 'antenna'} />
+		<span>
+			{t(s.tncHost ? 'settings.tncTransmit' : 'connections.tnc.add')}
+			<small>
+				{#if !s.tncHost}
+					{t('connections.tnc.hint')}
+				{:else if !s.tncTransmit}
+					{t('connections.receiveOnly')}
+				{:else if unfit}
+					{t('connections.tnc.unfit')}
+				{:else}
+					{t('connections.tnc.transmits', { callsign: s.callsign })}
+				{/if}
+			</small>
+		</span>
+		<Icon name="chevron-right" />
+	</a>
 </section>

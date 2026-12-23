@@ -33,10 +33,22 @@ The interface asks for the changes once a second while it is on the screen.
 
 `Log.kt` keeps the last 500 events of the connections in memory, without the passcode. The user reads and copies them from the settings.
 
+## Internet and radio together
+
+`Engine.kt` has a `Line` for APRS-IS and one for the TNC. Each has its own switch, its own state and its own `Link`, the connection that
+retries by itself: `AprsIs.kt` or `Tnc.kt`. What arrives from both ends up in the same stations and conversations.
+
+Messages and positions leave on every line that may transmit. An acknowledgement goes back the way its message came, or on the other line if
+that one only receives. The radio transmits only after the user turns it on in the settings.
+
+`Tnc.kt` speaks KISS over TCP. A quiet channel is normal, so silence does not close the connection.
+
+A station has the time when the radio heard it. A packet from the Internet that a gateway repeats on the radio does not count.
+
 ## Transmitting
 
-The server passes packets on only from a user with a valid passcode. `Passcode.kt` encrypts it with a key of the Android Keystore, and
-the interface can write it but not read it. Without the passcode, or with transmission off in the settings, `AprsIs.send` sends nothing.
+APRS-IS passes packets on only from a user with a valid passcode. `Passcode.kt` encrypts it with a key of the Android Keystore, and
+the interface can write it but not read it. Without the passcode, or with its transmission off in the settings, `AprsIs.send` sends nothing.
 
 `Messages.kt` repeats each message until its acknowledgement arrives, with longer and longer waits, and then gives up.
 
@@ -63,4 +75,4 @@ come from this list. `Radio.kt` stores the settings and reads those that concern
 ## Data
 
 The app stores its data on the phone: stations and tracks in a SQLite database, for the number of days the user chooses. Traffic goes to
-the APRS-IS server and to [OpenFreeMap](https://openfreemap.org), which provides the maps. `android:allowBackup` is off, which keeps this data out of cloud backups.
+the APRS-IS server, to the TNC and to [OpenFreeMap](https://openfreemap.org), which provides the maps. `android:allowBackup` is off, which keeps this data out of cloud backups.

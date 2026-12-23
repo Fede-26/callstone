@@ -32,10 +32,7 @@
 		[...app.messages.values()].filter((m) => m.peer === peer).sort((a, b) => a.id - b.id)
 	);
 	const unread = $derived(messages.some((m) => m.state === 'unread'));
-	/** What is missing before the user can write. */
-	const missing = $derived(
-		!app.passcode ? 'passcode' : !app.settings.transmit ? 'transmit' : undefined
-	);
+	const missing = $derived(app.missing);
 
 	let to = $state('');
 	let wrong = $state(false);

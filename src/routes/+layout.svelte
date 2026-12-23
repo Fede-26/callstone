@@ -8,7 +8,7 @@
 	import { app } from '#lib/app.svelte.ts';
 	import { engine } from '#lib/engine.ts';
 	import { age } from '#lib/format.ts';
-	import { locale, t } from '#lib/i18n.ts';
+	import { locale, t, type Key } from '#lib/i18n.ts';
 
 	let { children } = $props();
 
@@ -38,10 +38,23 @@
 
 	/** During the first run there is nowhere else to go. */
 	const ready = $derived(app.settings.latitude !== undefined && app.settings.callsign !== '');
-	const connection = $derived(app.connection);
-	const retry = $derived(
-		connection.state === 'waiting' ? Math.max(0, Math.ceil((connection.retry - app.now) / 1000)) : 0
-	);
+	/** What the user turned on, or APRS-IS if nothing is. */
+	const lines = $derived.by(() => {
+		const used = (['internet', 'tnc'] as const).filter((line) => app[line].state !== 'off');
+		return (used.length ? used : (['internet'] as const)).map((line) => {
+			const c = app[line];
+			const n = c.state === 'waiting' ? Math.max(0, Math.ceil((c.retry - app.now) / 1000)) : 0;
+			// With both there is room only for the names, and for what is wrong.
+			const text =
+				used.length < 2
+					? t(line === 'tnc' && c.state !== 'off' ? `link.tnc.${c.state}` : `link.${c.state}`, {
+							n
+						})
+					: t(`link.${line}`) +
+						(c.state === 'connected' ? '' : `: ${t(`link.short.${c.state}` as Key, { n })}`);
+			return { line, state: c.state, text };
+		});
+	});
 
 	const dark = new MediaQuery('(prefers-color-scheme: dark)');
 	document.documentElement.lang = locale;
@@ -66,9 +79,8 @@
 	/** Whoever sends their position must always see it. */
 	const sending = $derived(
 		app.settings.beacon.mode !== 'off' &&
-			app.settings.transmit &&
-			app.passcode &&
-			connection.state !== 'off'
+			!app.missing &&
+			(app.internet.state !== 'off' || app.tnc.state !== 'off')
 	);
 	const unread = $derived([...app.messages.values()].filter((m) => m.state === 'unread').length);
 </script>
@@ -81,10 +93,15 @@
 	<main>{@render children()}</main>
 	{#if ready}
 		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved in the list above -->
-		<a class="link {connection.state}" href={sections[3].href} data-sveltekit-replacestate>
-			<i></i>{t(`link.${connection.state}`, {
-				n: retry
-			})}{#if sending}{` · ${app.beaconSent ? t('link.beacon', { age: age(app.beaconSent) }) : t('link.beacon.on')}`}{/if}
+		<a class="link" href={sections[3].href} data-sveltekit-replacestate>
+			{#each lines as { line, state, text } (line)}
+				<span class={state}><i></i>{text}</span>
+			{/each}
+			{#if sending}
+				<span>
+					{app.beaconSent ? t('link.beacon', { age: age(app.beaconSent) }) : t('link.beacon.on')}
+				</span>
+			{/if}
 		</a>
 		<nav aria-label={t('nav.label')}>
 			{#each sections as s (s.href)}
@@ -117,12 +134,17 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		gap: 8px;
+		gap: 16px;
 		min-height: 32px;
 		border-top: 1px solid var(--line);
 		color: var(--soft);
 		font-size: 13px;
 		text-decoration: none;
+	}
+	.link span {
+		display: flex;
+		align-items: center;
+		gap: 8px;
 	}
 	.link i {
 		width: 9px;

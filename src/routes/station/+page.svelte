@@ -23,11 +23,12 @@
 		const p = station.position;
 		const c = channel(station);
 		const status = p?.status && `mice.${p.status.toLowerCase()}`;
-		const rows: [string, string | undefined][] = [
+		const rows: [string, string | 0 | undefined][] = [
 			[t('station.frequency'), c && `${c.mhz} MHz`],
 			[t('station.tone'), c?.tone],
 			[t('station.shift'), c?.shift],
 			[t('station.heard'), age(station.heard)],
+			[t('station.onAir'), station.onAir && age(station.onAir)],
 			[t('station.located'), station.located ? age(station.located) : t('station.never')],
 			[t('station.distance'), p && fromCentre(p)?.text],
 			[t('station.position'), p && coordinates(p.latitude, p.longitude)],

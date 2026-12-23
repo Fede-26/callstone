@@ -3,7 +3,7 @@ package top.zotti.callstone
 import org.json.JSONObject
 import top.zotti.callstone.engine.Message
 import top.zotti.callstone.engine.Station
-import top.zotti.callstone.engine.connection.AprsIs
+import top.zotti.callstone.engine.connection.Link
 import top.zotti.callstone.engine.protocol.MicE
 import top.zotti.callstone.engine.protocol.Position
 
@@ -17,6 +17,7 @@ fun Station.toJson(): JSONObject = JSONObject()
     .putOpt("located", located)
     .putOpt("status", status)
     .put("live", live)
+    .putOpt("onAir", onAir)
     .putOpt("position", position?.toJson())
 
 private fun Position.toJson() = JSONObject()
@@ -40,6 +41,7 @@ fun stationFrom(json: JSONObject) = Station(
     located = if (json.has("located")) json.getLong("located") else null,
     status = json.text("status"),
     live = json.getBoolean("live"),
+    onAir = if (json.has("onAir")) json.getLong("onAir") else null,
 )
 
 private fun positionFrom(json: JSONObject) = Position(
@@ -80,12 +82,12 @@ private fun JSONObject.text(key: String) = if (has(key)) getString(key) else nul
 private fun JSONObject.number(key: String) = if (has(key)) getDouble(key) else null
 
 /** [since] is when the state began. */
-fun AprsIs.State?.toJson(since: Long): JSONObject {
+fun Link.State?.toJson(since: Long): JSONObject {
     val json = JSONObject().put("since", since)
     return when (this) {
-        null, AprsIs.State.Closed -> json.put("state", "off")
-        AprsIs.State.Connecting -> json.put("state", "connecting")
-        is AprsIs.State.Connected -> json.put("state", "connected").put("server", server).put("verified", verified)
-        is AprsIs.State.Waiting -> json.put("state", "waiting").put("reason", reason.name.lowercase()).put("retry", since + milliseconds)
+        null, Link.State.Closed -> json.put("state", "off")
+        Link.State.Connecting -> json.put("state", "connecting")
+        is Link.State.Connected -> json.put("state", "connected").put("server", server).put("verified", verified)
+        is Link.State.Waiting -> json.put("state", "waiting").put("reason", reason.name.lowercase()).put("retry", since + milliseconds)
     }
 }

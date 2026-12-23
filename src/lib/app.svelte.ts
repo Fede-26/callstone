@@ -1,7 +1,7 @@
 import { engine, type Connection, type Message, type Station } from './engine.ts';
 import { complete, type Settings } from './settings.ts';
 
-/** What the whole interface shares: settings, stations and the state of the connection. */
+/** What the whole interface shares: settings, stations and the state of the connections. */
 class App {
 	version = '';
 	settings = $state.raw<Settings>(complete({}));
@@ -11,9 +11,24 @@ class App {
 	messages = $state.raw(new Map<number, Message>());
 	/** Whether the engine has a passcode. The engine never says which one. */
 	passcode = $state(false);
-	connection = $state.raw<Connection>({ state: 'off', since: 0 });
+	internet = $state.raw<Connection>({ state: 'off', since: 0 });
+	tnc = $state.raw<Connection>({ state: 'off', since: 0 });
 	/** When the position left the last time, or undefined. */
 	beaconSent = $state<number>();
+	/** Whether a packet sent now would leave. */
+	readonly sends = $derived(
+		[this.internet, this.tnc].some((c) => c.state === 'connected' && c.verified)
+	);
+	/** What the user must do before anything can leave. */
+	readonly missing = $derived(
+		this.settings.tncHost && this.settings.tncTransmit
+			? undefined
+			: !this.passcode
+				? 'passcode'
+				: !this.settings.transmit
+					? 'transmit'
+					: undefined
+	);
 	/** The clock for ages and countdowns. */
 	now = $state(Date.now());
 	#revision = 0;
@@ -32,14 +47,15 @@ class App {
 	}
 
 	async update() {
-		const { revision, connection, stations, messageRevision, messages, beaconSent } =
+		const { revision, internet, tnc, stations, messageRevision, messages, beaconSent } =
 			await engine.changes({
 				after: this.#revision,
 				afterMessages: this.#messageRevision
 			});
 		this.#revision = revision;
 		this.#messageRevision = messageRevision;
-		this.connection = connection;
+		this.internet = internet;
+		this.tnc = tnc;
 		this.beaconSent = beaconSent;
 		this.now = Date.now();
 		if (stations.length) {

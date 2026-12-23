@@ -47,7 +47,9 @@
 {#if app.stations.size === 0}
 	<Empty
 		title={t('stations.empty')}
-		hint={t(app.connection.state === 'off' ? 'stations.off' : 'stations.wait')}
+		hint={t(
+			app.internet.state === 'off' && app.tnc.state === 'off' ? 'stations.off' : 'stations.wait'
+		)}
 	/>
 {:else}
 	<div class="tools">

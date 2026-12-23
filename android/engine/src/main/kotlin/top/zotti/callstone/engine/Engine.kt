@@ -1,6 +1,8 @@
 package top.zotti.callstone.engine
 
 import top.zotti.callstone.engine.connection.AprsIs
+import top.zotti.callstone.engine.connection.Link
+import top.zotti.callstone.engine.connection.Tnc
 import top.zotti.callstone.engine.protocol.Packet
 
 /**
@@ -20,61 +22,94 @@ class Engine(
     val messages = Messages(savedMessages)
     val beacons = Beacons()
 
-    /** Null while Callstone does not listen. */
-    @Volatile
-    var connection: AprsIs.State? = null
-        private set
-
-    /** When [connection] took its value, in milliseconds since 1970. */
-    @Volatile
-    var since = now()
-        private set
-
-    @Volatile
-    private var settings: AprsIs.Settings? = null
-    @Volatile
-    private var client: AprsIs? = null
+    val internet = Line<AprsIs.Settings>("APRS-IS") { settings, onState, onPacket ->
+        AprsIs(settings, log = log::add, onState = onState, onPacket = onPacket)
+    }
+    val tnc = Line<Tnc.Settings>("TNC") { settings, onState, onPacket ->
+        Tnc(settings, log = log::add, onState = onState, onPacket = onPacket)
+    }
+    private val lines = listOf(internet, tnc)
     private val sending = Any()
 
-    /** Grows with each client, to ignore what an old one still says while it closes. */
-    @Volatile
-    private var current = 0
+    /** One of the ways to the other stations, with the link in use now. [start] opens a link. */
+    inner class Line<S : Any> internal constructor(
+        private val name: String,
+        private val start: (S, (Link.State) -> Unit, (Packet) -> Unit) -> Link,
+    ) {
+        /** Null while Callstone does not use it. */
+        @Volatile
+        var state: Link.State? = null
+            private set
 
-    /** Connects with these settings, or stops with null. Does nothing if they are already in use. */
-    @Synchronized
-    fun listen(wanted: AprsIs.Settings?) {
-        if (wanted != settings) connect(wanted)
+        /** When [state] took its value, in milliseconds since 1970. */
+        @Volatile
+        var since = now()
+            private set
+
+        private var settings: S? = null
+
+        @Volatile
+        private var link: Link? = null
+
+        /** Grows with each link, to ignore what an old one still says while it closes. */
+        @Volatile
+        private var current = 0
+
+        /** Connects with these settings, or stops with null. Does nothing if they are already in use. */
+        @Synchronized
+        fun listen(wanted: S?) {
+            if (wanted != settings) connect(wanted)
+        }
+
+        /** Drops the connection and opens a new one at once, for example when the phone moves to another network. */
+        @Synchronized
+        fun reconnect() {
+            settings?.let(::connect)
+        }
+
+        private fun connect(wanted: S?) {
+            val mine = ++current
+            link?.close()
+            link = null
+            settings = wanted
+            become(if (wanted == null) null else Link.State.Connecting)
+            if (wanted == null) return
+            link = start(
+                wanted,
+                { if (accept(mine, it) && it is Link.State.Connected) transmit() },
+                { packet -> if (mine == current) link?.let { hear(packet, this, it.callsign) } },
+            )
+        }
+
+        /** Waits for [connect] to finish: a TNC can be ready before [link] has its value. */
+        @Synchronized
+        private fun accept(mine: Int, state: Link.State): Boolean {
+            if (mine != current) return false
+            become(state)
+            return true
+        }
+
+        private fun become(state: Link.State?) {
+            if (state is Link.State.Connected) log.add("$name: connected to ${state.server}")
+            if (state == null) log.add("$name: stopped")
+            since = now()
+            this.state = state
+        }
+
+        /** The packet that left, or null if this line cannot send now. */
+        internal fun send(info: ByteArray): Packet? {
+            val link = link ?: return null
+            return Packet(link.callsign, TOCALL, link.path, info).takeIf(link::send)
+        }
     }
 
-    /** Drops the connection and opens a new one at once, for example when the phone moves to another network. */
-    @Synchronized
-    fun reconnect() = connect(settings)
-
-    private fun connect(wanted: AprsIs.Settings?) {
-        val mine = ++current
-        client?.close()
-        client = null
-        settings = wanted
-        become(if (wanted == null) null else AprsIs.State.Connecting)
-        if (wanted == null) return
-        client = AprsIs(
-            wanted,
-            log = log::add,
-            onState = {
-                if (mine == current) {
-                    become(it)
-                    if (it is AprsIs.State.Connected) transmit()
-                }
-            },
-            onPacket = { if (mine == current) hear(it, wanted.callsign) },
-        )
-    }
-
-    private fun hear(packet: Packet, me: String) {
-        stations.hear(packet, now())
+    private fun hear(packet: Packet, line: Line<*>, me: String) {
+        stations.hear(packet, now(), onAir = line === tnc)
         val heard = messages.hear(packet, me, now()) ?: return
         onMessages(heard.message)
-        heard.answer?.let { send(me, (packet.carried() ?: packet).source, it) }
+        val info = message((packet.carried() ?: packet).source, heard.answer ?: return)
+        // The way the message came is the one that reaches its sender. The other is for a line that only receives.
+        line.send(info) ?: lines.firstNotNullOfOrNull { it.send(info) }
     }
 
     /** Queues a message and sends it at once if possible. */
@@ -95,37 +130,30 @@ class Engine(
         val before = messages.changes(Long.MAX_VALUE).revision
         // One thread at a time, or two could send the same message.
         synchronized(sending) {
-            val me = settings?.callsign
             val plan = beacons.plan
             if (plan != null) beacons.due(now())?.let { if (locate(plan, it)) beacons.left(it, now()) }
             for (message in messages.due(now())) {
-                if (me != null && send(me, message.peer, "${message.text}{${message.number}")) messages.sent(message.id, now())
+                val info = message(message.peer, "${message.text}{${message.number}")
+                if (send(info).isNotEmpty()) messages.sent(message.id, now())
             }
         }
         if (messages.changes(Long.MAX_VALUE).revision != before) onMessages(null)
     }
 
-    /** Sends the position once, whatever the plan is. False if the server does not accept packets now. */
+    /** Sends the position once, whatever the plan is. False if no line accepts packets now. */
     fun locate(beacon: Beacon, place: Fix): Boolean {
-        val me = settings?.callsign ?: return false
-        val packet = Packet(me, TOCALL, listOf("TCPIP*"), beacon.report(place))
-        if (client?.send(packet) != true) return false
-        // The server does not send it back, and the map shows what the others see.
+        val packet = send(beacon.report(place)).firstOrNull() ?: return false
+        // Nobody sends it back for sure, and the map shows what the others see.
         stations.hear(packet, now())
         // Without the place: the user can publish the log.
         log.add("Position sent")
         return true
     }
 
-    private fun send(me: String, to: String, text: String): Boolean =
-        client?.send(Packet(me, TOCALL, listOf("TCPIP*"), ":${to.padEnd(9)}:$text".toByteArray())) ?: false
+    /** Sends on every line that accepts packets, and returns those that left. */
+    private fun send(info: ByteArray): List<Packet> = lines.mapNotNull { it.send(info) }
 
-    private fun become(state: AprsIs.State?) {
-        if (state is AprsIs.State.Connected) log.add("Connected to ${state.server}")
-        if (state == null) log.add("Stopped")
-        since = now()
-        connection = state
-    }
+    private fun message(to: String, text: String) = ":${to.padEnd(9)}:$text".toByteArray()
 
     private companion object {
         /** Identifies the software. APZ is for experiments: see github.com/aprsorg/aprs-deviceid. */

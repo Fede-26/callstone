@@ -2,8 +2,8 @@
 <resources>
     <string name="channel_connection">Collegamento</string>
     <string name="channel_messages">Messaggi</string>
-    <string name="listening">In ascolto su APRS-IS</string>
-    <string name="connecting">Collegamento ad APRS-IS…</string>
+    <string name="listening">In ascolto</string>
+    <string name="connecting">Collegamento in corso…</string>
     <string name="waiting">Nessun collegamento. Callstone continua a provare.</string>
     <string name="stop">Ferma</string>
     <string name="position_on">Posizione attiva, non ancora inviata</string>

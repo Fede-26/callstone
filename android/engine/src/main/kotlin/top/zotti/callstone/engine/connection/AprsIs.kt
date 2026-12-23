@@ -1,5 +1,7 @@
 package top.zotti.callstone.engine.connection
 
+import top.zotti.callstone.engine.connection.Link.Reason
+import top.zotti.callstone.engine.connection.Link.State
 import top.zotti.callstone.engine.protocol.Packet
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
@@ -22,7 +24,7 @@ class AprsIs(
     private val log: (String) -> Unit = {},
     private val onState: (State) -> Unit,
     private val onPacket: (Packet) -> Unit,
-) : AutoCloseable {
+) : Link {
     /**
      * Without a [passcode] the server only sends. [filter] chooses the packets to receive, in the syntax of
      * https://www.aprs-is.net/javAPRSFilter.aspx. [version] is that of the app, without spaces.
@@ -55,27 +57,8 @@ class AprsIs(
         val longestRetry: Long = 60_000,
     )
 
-    sealed interface State {
-        data object Connecting : State
-
-        /** [verified] is true if the server accepts packets from this callsign. */
-        data class Connected(val server: String, val verified: Boolean) : State
-
-        data class Waiting(val milliseconds: Long, val reason: Reason) : State
-
-        data object Closed : State
-    }
-
-    enum class Reason {
-        /** No network, or a server that does not answer. */
-        UNREACHABLE,
-
-        /** The server closed the connection, or went silent. */
-        LOST,
-
-        /** The server answered, and did not accept the login. */
-        REFUSED,
-    }
+    override val callsign get() = settings.callsign
+    override val path get() = listOf("TCPIP*")
 
     private val lock = Object()
     private var closed = false
@@ -99,8 +82,7 @@ class AprsIs(
         open?.closeQuietly()
     }
 
-    /** Sends a packet. False if the server does not accept them now. True does not mean that it arrived. */
-    fun send(packet: Packet): Boolean {
+    override fun send(packet: Packet): Boolean {
         val open = synchronized(lock) { socket }
         if (!verified || open == null) return false
         return try {

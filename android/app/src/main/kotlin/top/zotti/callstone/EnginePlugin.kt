@@ -36,7 +36,7 @@ class EnginePlugin : Plugin() {
     override fun load() {
         radio = Radio.get(context)
         applyTheme()
-        if (radio.listening) RadioService.start(context)
+        if (radio.active) RadioService.start(context)
         open(activity.intent)
     }
 
@@ -76,7 +76,7 @@ class EnginePlugin : Plugin() {
     @PluginMethod
     fun passcode(call: PluginCall) {
         radio.passcode.value = call.getInt("value")
-        if (radio.listening) RadioService.start(context)
+        if (radio.active) RadioService.start(context)
         call.resolve()
     }
 
@@ -110,15 +110,16 @@ class EnginePlugin : Plugin() {
     fun save(call: PluginCall) {
         radio.settings = call.getObject("settings")
         activity.runOnUiThread { applyTheme() }
-        if (radio.listening) RadioService.start(context)
+        if (radio.active) RadioService.start(context)
         call.resolve()
     }
 
     @PluginMethod
     fun listen(call: PluginCall) {
         if (call.getBoolean("on") != true) {
-            radio.listening = false
-            RadioService.stop(context)
+            want(call, false)
+            // With the other line in use the service goes on.
+            if (radio.active) RadioService.start(context) else RadioService.stop(context)
             call.resolve()
         } else if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notifications") != PermissionState.GRANTED) {
             requestPermissionForAlias("notifications", call, "startListening")
@@ -130,9 +131,13 @@ class EnginePlugin : Plugin() {
     /** Callstone listens also without the permission: Android then hides the notification. */
     @PermissionCallback
     private fun startListening(call: PluginCall) {
-        radio.listening = true
+        want(call, true)
         RadioService.start(context)
         call.resolve()
+    }
+
+    private fun want(call: PluginCall, on: Boolean) {
+        if (call.getString("line") == "tnc") radio.listeningTnc = on else radio.listening = on
     }
 
     /** Asks for the exact position, which walking and driving need. */
@@ -175,7 +180,8 @@ class EnginePlugin : Plugin() {
 
     @PluginMethod
     fun reconnect(call: PluginCall) {
-        radio.engine.reconnect()
+        val engine = radio.engine
+        (if (call.getString("line") == "tnc") engine.tnc else engine.internet).reconnect()
         call.resolve()
     }
 
@@ -187,7 +193,8 @@ class EnginePlugin : Plugin() {
         call.resolve(
             JSObject()
                 .put("revision", changes.revision)
-                .put("connection", radio.engine.connection.toJson(radio.engine.since))
+                .put("internet", radio.engine.internet.run { state.toJson(since) })
+                .put("tnc", radio.engine.tnc.run { state.toJson(since) })
                 .put("stations", JSONArray(changes.stations.map { it.toJson() }))
                 .put("messageRevision", messages.revision)
                 .put("messages", JSONArray(messages.messages.map { it.toJson() }))

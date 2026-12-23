@@ -72,7 +72,7 @@
 			latitude: Number(centre[1].toFixed(3)),
 			radius
 		});
-		if (first) await engine.listen({ on: true });
+		if (first) await engine.listen({ line: 'internet', on: true });
 		if (first) goto(resolve('/'), { replaceState: true });
 		else history.back();
 	}

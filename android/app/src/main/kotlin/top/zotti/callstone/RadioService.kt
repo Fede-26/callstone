@@ -25,7 +25,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.location.LocationListenerCompat
 import top.zotti.callstone.engine.Beacon
 import top.zotti.callstone.engine.Fix
-import top.zotti.callstone.engine.connection.AprsIs
+import top.zotti.callstone.engine.connection.Link
 import java.util.Date
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
@@ -45,7 +45,9 @@ class RadioService : Service() {
             val moved = this@RadioService.network.let { it != null && it != network }
             this@RadioService.network = network
             radio.engine.log.add(if (moved) "The phone moved to network $network" else "Network $network")
-            if (moved || radio.engine.connection is AprsIs.State.Waiting) radio.engine.reconnect()
+            for (line in listOf(radio.engine.internet, radio.engine.tnc)) {
+                if (moved || line.state is Link.State.Waiting) line.reconnect()
+            }
         }
 
         override fun onLost(network: Network) = radio.engine.log.add("Network $network lost")
@@ -92,20 +94,26 @@ class RadioService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == STOP) radio.listening = false
+        if (intent?.action == STOP) {
+            radio.listening = false
+            radio.listeningTnc = false
+        }
         val feed = radio.feed()
+        val tnc = radio.tnc()
+        val active = feed != null || tnc != null
         val beacon = radio.beacon()
         located = beacon != null && beacon.mode != Beacon.Mode.FIXED && allowed()
         // Android wants the notification even from a service that is about to stop.
-        radio.engine.beacons.plan = beacon.takeIf { feed != null && radio.listening }
-        if (!show() || feed == null || !radio.listening) {
+        radio.engine.beacons.plan = beacon.takeIf { active }
+        if (!show() || !active) {
             radio.engine.beacons.plan = null
-            radio.engine.listen(null)
+            silence()
             stopSelf()
             return START_NOT_STICKY
         }
         follow(beacon)
-        radio.engine.listen(feed)
+        radio.engine.internet.listen(feed)
+        radio.engine.tnc.listen(tnc)
         main.removeCallbacksAndMessages(null)
         refresh()
         return START_STICKY
@@ -116,9 +124,14 @@ class RadioService : Service() {
         getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(networks)
         follow(null)
         radio.engine.beacons.plan = null
-        radio.engine.listen(null)
+        silence()
         worker.execute { radio.save() }
         worker.shutdown()
+    }
+
+    private fun silence() {
+        radio.engine.internet.listen(null)
+        radio.engine.tnc.listen(null)
     }
 
     private fun allowed() =
@@ -152,9 +165,10 @@ class RadioService : Service() {
     }
 
     private fun texts(): Pair<Int, String?> {
-        val title = when (radio.engine.connection) {
-            is AprsIs.State.Connected -> R.string.listening
-            is AprsIs.State.Waiting -> R.string.waiting
+        val states = listOf(radio.engine.internet.state, radio.engine.tnc.state)
+        val title = when {
+            states.any { it is Link.State.Connected } -> R.string.listening
+            states.any { it is Link.State.Waiting } -> R.string.waiting
             else -> R.string.connecting
         }
         val beacon = radio.engine.beacons.plan ?: return title to null

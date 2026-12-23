@@ -5,10 +5,10 @@ import type icons from './icons.json';
  *
  * To add one: a line here, and its texts in src/locales, as settings.<name> and settings.<name>.hint, plus
  * settings.<name>.<option> for each option. The radio engine reads callsign, transmit, beacon,
- * beaconSymbol, beaconComment, server, port, filter, radius and keepDays:
- * see Radio.kt.
+ * beaconSymbol, beaconComment, server, port, filter, radius, keepDays and
+ * those that start with tnc: see Radio.kt.
  */
-type Page = 'beacon' | 'station' | 'connection' | 'map' | 'appearance' | 'general' | 'data';
+type Page = 'beacon' | 'station' | 'connection' | 'tnc' | 'map' | 'appearance' | 'general' | 'data';
 type Common = { icon: keyof typeof icons; page: Page; advanced?: true };
 export type Choice = Common & {
 	type: 'choice';
@@ -30,6 +30,7 @@ export type Setting = Choice | Toggle | Text | Num;
 export const pages: Exclude<Page, 'beacon'>[] = [
 	'station',
 	'connection',
+	'tnc',
 	'map',
 	'appearance',
 	'general',
@@ -93,6 +94,26 @@ export const catalogue = {
 		type: 'text',
 		default: '',
 		pattern: /^[\x20-\x7e]{0,200}$/
+	},
+	tncHost: {
+		icon: 'server',
+		page: 'tnc',
+		type: 'text',
+		default: '',
+		pattern: /^[A-Za-z0-9.:-]*$/
+	},
+	tncPort: { icon: 'plug', page: 'tnc', type: 'number', default: 8001, min: 1, max: 65535 },
+	/** Off: a radio needs a licence, and its channel is shared. */
+	tncTransmit: { icon: 'send', page: 'tnc', type: 'toggle', default: false },
+	/** Up to 8 digipeaters, as many as a frame can hold. */
+	tncPath: {
+		icon: 'antenna',
+		page: 'tnc',
+		advanced: true,
+		type: 'text',
+		default: 'WIDE1-1,WIDE2-1',
+		upper: true,
+		pattern: /^([A-Z0-9]{1,6}(-(\d|1[0-5]))?(,(?=.)|$)){0,8}$/
 	},
 	mapStyle: {
 		icon: 'map',

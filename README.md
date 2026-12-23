@@ -5,7 +5,7 @@ An open-source APRS client for Android, for licensed amateur radio operators.
 ## Status
 
 Early development. Callstone receives APRS-IS and shows the stations on a map and in a list. It exchanges messages and sends your
-position, also with the screen off. TNCs come next.
+position, also with the screen off. It also works with a radio, through a KISS TNC over TCP such as Direwolf. Bluetooth and USB come next.
 
 ## Goals
 

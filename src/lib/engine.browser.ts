@@ -1,10 +1,10 @@
-import type { Connection, Engine, Message, Station } from './engine.ts';
+import type { Connection, Engine, Line, Message, Station } from './engine.ts';
 
 /** Invented stations around Paris, to work on the interface in a desktop browser. */
 const minute = 60_000;
 const start = Date.now();
 const seeds: [string, string, number, number, number, string, Partial<Station>?][] = [
-	['N0CALL-9', '/>', 48.87, 2.33, 0, 'On the road', {}],
+	['N0CALL-9', '/>', 48.87, 2.33, 0, 'On the road', { onAir: start }],
 	['N0CALL', '/-', 48.8, 2.42, 12, 'QTH'],
 	['N1CALL-7', '/[', 48.83, 2.24, 3, 'Walking'],
 	['N1CALL-10', 'L&', 48.91, 2.36, 25, 'LoRa iGate'],
@@ -33,7 +33,11 @@ const stations = new Map<string, Station>(
 	])
 );
 const points: [number, number, number][] = [];
-let connection: Connection = { state: 'off', since: start };
+const lines: Record<Line, Connection> = {
+	internet: { state: 'off', since: start },
+	tnc: { state: 'off', since: start }
+};
+const saved = () => JSON.parse(localStorage.getItem('settings') ?? '{}');
 let revision = 1;
 let passcode = false;
 let beaconSent: number | undefined;
@@ -106,22 +110,26 @@ function drive() {
 export const simulated: Engine = {
 	load: async () => ({
 		version: 'dev',
-		settings: JSON.parse(localStorage.getItem('settings') ?? '{}'),
+		settings: saved(),
 		passcode
 	}),
 	save: async ({ settings }) => localStorage.setItem('settings', JSON.stringify(settings)),
-	listen: async ({ on }) => {
-		connection = on
-			? { state: 'connected', server: 'T2TEST', verified: passcode, since: Date.now() }
+	listen: async ({ line, on }) => {
+		const other =
+			line === 'tnc'
+				? { server: `${saved().tncHost}:${saved().tncPort ?? 8001}`, verified: saved().tncTransmit }
+				: { server: 'T2TEST', verified: passcode };
+		lines[line] = on
+			? { state: 'connected', since: Date.now(), ...other }
 			: { state: 'off', since: Date.now() };
 	},
 	reconnect: async () => {},
 	changes: async ({ after }) => {
-		if (connection.state === 'connected' && revision % 3 === 0) drive();
+		if (lines.internet.state === 'connected' && revision % 3 === 0) drive();
 		else revision++;
 		return {
 			revision,
-			connection,
+			...lines,
 			stations: after < revision ? [...stations.values()] : [],
 			messageRevision: revision,
 			messages,
@@ -139,7 +147,8 @@ export const simulated: Engine = {
 	}),
 	passcode: async ({ value }) => {
 		passcode = value !== undefined;
-		if (connection.state === 'connected') connection = { ...connection, verified: passcode };
+		const { internet } = lines;
+		if (internet.state === 'connected') lines.internet = { ...internet, verified: passcode };
 	},
 	write: async ({ to, text }) => {
 		const id = messages.length + 1;
@@ -164,7 +173,7 @@ export const simulated: Engine = {
 	allowLocation: async () => ({ allowed: true }),
 	battery: async ({ ask }) => ({ unrestricted: (unrestricted ||= ask) }),
 	locate: async () => {
-		const sent = passcode && connection.state === 'connected';
+		const sent = Object.values(lines).some((c) => c.state === 'connected' && c.verified);
 		if (sent) beaconSent = Date.now();
 		return { sent };
 	},

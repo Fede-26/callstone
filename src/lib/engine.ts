@@ -23,11 +23,13 @@ export type Station = {
 	located?: number;
 	status?: string;
 	live: boolean;
+	/** When the radio heard it. Missing if it never did. */
+	onAir?: number;
 	position?: Position;
 };
 export type Connection = { since: number } & (
 	| { state: 'off' | 'connecting' }
-	/** The server passes on our packets only if it is verified. */
+	/** The other side takes our packets only if it is verified. */
 	| { state: 'connected'; server: string; verified: boolean }
 	| { state: 'waiting'; reason: 'unreachable' | 'lost' | 'refused'; retry: number }
 );
@@ -41,9 +43,10 @@ export type Message = {
 	state:
 		'unread' | 'read' | 'queued' | 'sent' | 'delivered' | 'rejected' | 'unanswered' | 'expired';
 };
-export type Changes = {
+/** The ways to the other stations: APRS-IS, and the radio through a TNC. */
+export type Line = 'internet' | 'tnc';
+export type Changes = Record<Line, Connection> & {
 	revision: number;
-	connection: Connection;
 	stations: Station[];
 	messageRevision: number;
 	messages: Message[];
@@ -58,8 +61,8 @@ export interface Engine {
 	/** [passcode] only says whether there is one. */
 	load(): Promise<{ version: string; settings: Record<string, unknown>; passcode: boolean }>;
 	save(options: { settings: Record<string, unknown> }): Promise<void>;
-	listen(options: { on: boolean }): Promise<void>;
-	reconnect(): Promise<void>;
+	listen(options: { line: Line; on: boolean }): Promise<void>;
+	reconnect(options: { line: Line }): Promise<void>;
 	/** What changed after a revision, or everything from 0. */
 	changes(options: { after: number; afterMessages: number }): Promise<Changes>;
 	/** Points as [time, latitude, longitude], from the oldest. */
@@ -78,7 +81,7 @@ export interface Engine {
 	allowLocation(): Promise<{ allowed: boolean }>;
 	/** Whether Android lets the app work with the screen off. With [ask], it first asks the user. */
 	battery(options: { ask: boolean }): Promise<{ unrestricted: boolean }>;
-	/** Sends the position once, without [hidden] digits. False if the server does not accept packets now. */
+	/** Sends the position once, without [hidden] digits. False if no line accepts packets now. */
 	locate(options: {
 		latitude: number;
 		longitude: number;

@@ -14,9 +14,7 @@
 	import { modes, type Mode } from '#lib/settings.ts';
 
 	const saved = $derived(app.settings.beacon);
-	const missing = $derived(
-		!app.passcode ? 'passcode' : !app.settings.transmit ? 'transmit' : undefined
-	);
+	const missing = $derived(app.missing);
 	const precisions = [0, 1, 2, 3].map((value) => ({
 		value,
 		label: t(`beacon.precision.${value}` as Key)
@@ -79,7 +77,11 @@
 				? { latitude: Number(centre[1].toFixed(5)), longitude: Number(centre[0].toFixed(5)) }
 				: {};
 		await app.set({ beacon: { ...saved, ...place, mode } });
-		if (app.connection.state === 'off') await engine.listen({ on: true });
+		if (app.internet.state === 'off' && app.tnc.state === 'off') {
+			// The one that can send, if only one can.
+			const internet = app.passcode && app.settings.transmit;
+			await engine.listen({ line: internet ? 'internet' : 'tnc', on: true });
+		}
 		if (!unrestricted) await allow();
 		await app.update();
 	}
@@ -143,10 +145,10 @@
 					})}
 				</p>
 				<p class="soft">
-					{#if app.connection.state !== 'connected'}
-						{t('beacon.state.offline')}
-					{:else if !app.connection.verified}
-						{t('connections.notVerified', { callsign: app.settings.callsign })}
+					{#if !app.sends}
+						{app.internet.state === 'connected' && app.passcode && app.settings.transmit
+							? t('connections.notVerified', { callsign: app.settings.callsign })
+							: t('beacon.state.offline')}
 					{:else if app.beaconSent}
 						{t('beacon.sent', { age: age(app.beaconSent) })}
 					{:else}

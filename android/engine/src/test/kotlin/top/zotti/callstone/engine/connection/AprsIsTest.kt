@@ -5,8 +5,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import top.zotti.callstone.engine.connection.AprsIs.Reason
-import top.zotti.callstone.engine.connection.AprsIs.State
+import top.zotti.callstone.engine.connection.Link.Reason
+import top.zotti.callstone.engine.connection.Link.State
 import top.zotti.callstone.engine.protocol.Packet
 import java.net.InetAddress
 import java.net.ServerSocket
