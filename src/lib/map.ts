@@ -55,13 +55,19 @@ export function areaView(): View {
 	return { center: [longitude, latitude], zoom: Math.max(3, 14.2 - Math.log2(radius) - 0.4) };
 }
 
-/** Null if the page closed while the style was on its way. */
-export async function createMap(container: HTMLElement, view: View): Promise<MapLibre | null> {
+/** Null if the page closed while the style was on its way. Without [interactive] the map ignores every gesture. */
+export async function createMap(
+	container: HTMLElement,
+	view: View,
+	interactive = true
+): Promise<MapLibre | null> {
 	const map = new MapLibre({
 		container,
 		style: await style(),
 		...view,
-		attributionControl: { compact: true },
+		interactive,
+		// MapLibre folds the compact credits at the first drag, so a map without gestures needs the plain ones.
+		attributionControl: { compact: interactive },
 		dragRotate: false,
 		pitchWithRotate: false,
 		maxPitch: 0

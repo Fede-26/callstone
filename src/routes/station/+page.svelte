@@ -7,6 +7,7 @@
 	import Header from '#lib/Header.svelte';
 	import { has, t } from '#lib/i18n.ts';
 	import Mark from '#lib/Mark.svelte';
+	import MiniMap from '#lib/MiniMap.svelte';
 	import { describe } from '#lib/symbols.ts';
 
 	const name = $derived(page.url.searchParams.get('name') ?? '');
@@ -53,6 +54,7 @@
 		</div>
 	</section>
 	{#if position}
+		<MiniMap {position} />
 		<a class="button" href="{resolve('/')}?station={encodeURIComponent(name)}">
 			{t('station.map')}
 		</a>
