@@ -5,6 +5,7 @@ import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
 import kotlin.concurrent.thread
@@ -17,6 +18,7 @@ import kotlin.concurrent.thread
 class AprsIs(
     private val settings: Settings,
     private val timing: Timing = Timing(),
+    private val resolve: (String) -> Array<InetAddress> = InetAddress::getAllByName,
     private val onState: (State) -> Unit,
     private val onPacket: (Packet) -> Unit,
 ) : AutoCloseable {
@@ -91,6 +93,7 @@ class AprsIs(
 
     private fun run() {
         var wait = timing.firstRetry
+        var attempt = 0
         while (!isClosed()) {
             onState(State.Connecting)
             var loggedIn = false
@@ -101,8 +104,10 @@ class AprsIs(
                         if (closed) return@use
                         this.socket = socket
                     }
-                    // A new address at each attempt: the name stands for many servers.
-                    socket.connect(InetSocketAddress(settings.host, settings.port), timing.connect)
+                    // The name stands for many servers, and the system returns them in the same order while it caches
+                    // them: without a step to the next one, a single dead server would block every attempt.
+                    val addresses = resolve(settings.host)
+                    socket.connect(InetSocketAddress(addresses[attempt++ % addresses.size], settings.port), timing.connect)
                     socket.tcpNoDelay = true
                     socket.soTimeout = timing.silence
                     reason = Reason.REFUSED

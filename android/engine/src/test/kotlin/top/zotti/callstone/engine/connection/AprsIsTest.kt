@@ -31,7 +31,7 @@ class AprsIsTest {
         passcode: Int? = null,
         timing: AprsIs.Timing = AprsIs.Timing(connect = 2000, silence = 5000, firstRetry = 20, longestRetry = 80),
     ) {
-        client = AprsIs(settings(passcode), timing, states::add, packets::add)
+        client = AprsIs(settings(passcode), timing, onState = states::add, onPacket = packets::add)
     }
 
     private fun settings(passcode: Int? = null, callsign: String = "N0CALL", filter: String = "r/45/9/50") =
@@ -99,6 +99,21 @@ class AprsIsTest {
         val waits = generateSequence { states.next() }.filterIsInstance<State.Waiting>().take(4).toList()
         assertEquals(listOf(20L, 40L, 80L, 80L), waits.map { it.milliseconds })
         assertTrue(waits.all { it.reason == Reason.UNREACHABLE })
+    }
+
+    @Test
+    fun `tries the next address after a failure`() {
+        // Nothing listens on the first one. The system keeps the order of the addresses while it caches them.
+        val addresses = arrayOf(InetAddress.getByName("127.0.0.2"), server.inetAddress)
+        client = AprsIs(
+            settings(), AprsIs.Timing(connect = 2000, silence = 5000, firstRetry = 20, longestRetry = 80),
+            resolve = { addresses }, onState = states::add, onPacket = packets::add,
+        )
+        server.soTimeout = 3000
+        accept()
+        val seen = List(4) { states.next() }
+        assertEquals(State.Waiting(20, Reason.UNREACHABLE), seen[1])
+        assertTrue("$seen", seen[3] is State.Connected)
     }
 
     @Test
