@@ -2,10 +2,10 @@
 
 Callstone is one Android app in two parts, without a server of its own.
 
-| Part | Language | Place | Role |
-|---|---|---|---|
-| Interface | Svelte, TypeScript | `src/` | What the user sees |
-| Radio engine | Kotlin | `android/engine/` | Connections, packets and messages |
+| Part         | Language           | Place             | Role                              |
+| ------------ | ------------------ | ----------------- | --------------------------------- |
+| Interface    | Svelte, TypeScript | `src/`            | What the user sees                |
+| Radio engine | Kotlin             | `android/engine/` | Connections, packets and messages |
 
 [Capacitor](https://capacitorjs.com/) packages the interface in the APK and shows it in a WebView. The app therefore opens without a network.
 
