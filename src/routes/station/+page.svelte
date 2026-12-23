@@ -4,6 +4,7 @@
 	import { app } from '#lib/app.svelte.ts';
 	import Empty from '#lib/Empty.svelte';
 	import { age, altitude, compass, coordinates, fromCentre, speed } from '#lib/format.ts';
+	import { channel } from '#lib/frequency.ts';
 	import Header from '#lib/Header.svelte';
 	import Icon from '#lib/Icon.svelte';
 	import { has, t } from '#lib/i18n.ts';
@@ -20,8 +21,12 @@
 	const facts = $derived.by(() => {
 		if (!station) return [];
 		const p = station.position;
+		const c = channel(station);
 		const status = p?.status && `mice.${p.status.toLowerCase()}`;
 		const rows: [string, string | undefined][] = [
+			[t('station.frequency'), c && `${c.mhz} MHz`],
+			[t('station.tone'), c?.tone],
+			[t('station.shift'), c?.shift],
 			[t('station.heard'), age(station.heard)],
 			[t('station.located'), station.located ? age(station.located) : t('station.never')],
 			[t('station.distance'), p && fromCentre(p)?.text],

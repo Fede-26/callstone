@@ -11,9 +11,10 @@ const seeds: [string, string, number, number, number, string, Partial<Station>?]
 	['N2CALL-1', '\\#', 48.95, 2.12, 41, 'Fill-in digipeater'],
 	['N2CALL-11', '/O', 48.7, 2.55, 1, 'Balloon'],
 	['N3CALL', '/_', 48.76, 2.16, 95, '220/004g005t077'],
-	['N4CALL-2', '/r', 48.85, 2.52, 200, '145.600MHz'],
+	['N4CALL-2', '/r', 48.85, 2.52, 200, '145.600MHz T088 -060 City repeater'],
 	['N5CALL-5', '/M', 48.89, 2.47, 8, ''],
 	['N6CALL', '/m', 48.82, 2.36, 18, ''],
+	['438.925-R', '/r', 48.9, 2.2, 9, 'T123 -760', { sender: 'N0CALL' }],
 	['RALLY 1', '\\c', 48.86, 2.4, 6, 'Meeting point', { sender: 'N0CALL' }]
 ];
 const stations = new Map<string, Station>(

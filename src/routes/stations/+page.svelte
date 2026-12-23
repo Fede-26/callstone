@@ -3,6 +3,7 @@
 	import { app } from '#lib/app.svelte.ts';
 	import Empty from '#lib/Empty.svelte';
 	import { age, fromCentre } from '#lib/format.ts';
+	import { channel } from '#lib/frequency.ts';
 	import Header from '#lib/Header.svelte';
 	import { t } from '#lib/i18n.ts';
 	import Mark from '#lib/Mark.svelte';
@@ -20,6 +21,7 @@
 			.filter((s) => s.live && (!s.sender || app.settings.objects))
 			.map((station) => ({
 				station,
+				channel: channel(station),
 				from: station.position && fromCentre(station.position),
 				kind: station.position ? describe(station.position.symbol).name : ''
 			}))
@@ -63,13 +65,14 @@
 		/>
 	</div>
 	<ul>
-		{#each found.slice(0, shown) as { station: s, from, kind } (s.name)}
+		{#each found.slice(0, shown) as { station: s, channel: c, from, kind } (s.name)}
 			<li>
 				<a href="{resolve('/station')}?name={encodeURIComponent(s.name)}">
 					<Mark symbol={s.position?.symbol} />
 					<span>
 						<b>{s.name}</b>
-						<small>{s.position?.comment || s.status || kind}</small>
+						{#if c}<span class="channel">{c.mhz} MHz</span>{/if}
+						<small>{c ? c.rest || kind : s.position?.comment || s.status || kind}</small>
 					</span>
 					<span class="when">{age(s.heard)}<small>{from?.text ?? ''}</small></span>
 				</a>
@@ -115,6 +118,13 @@
 		color: var(--soft);
 		font-size: 14px;
 		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.channel {
+		margin-left: 8px;
+		color: var(--accent);
+		font-weight: 500;
+		/* On a narrow screen it goes under the name as a whole. */
 		white-space: nowrap;
 	}
 	.when {

@@ -36,6 +36,7 @@ The base is the [APRS Protocol Reference 1.0.1](https://hamwaves.com/prs/doc/200
 - **0° 0'**: raw text, because devices send it while they wait for a GPS fix.
 - **Weather stations**: wind and measurements stay in the comment.
 - **Power, antenna and range**: they stay in the comment in plain positions, and are skipped in compressed ones.
+- **Frequency**: the interface finds it in the comment, in the status or in the name of an object, with tone and shift, as in the [frequency specification](http://www.aprs.org/info/freqspec.txt). It needs the unit, MHz, except in a name.
 - **Text**: UTF-8, or Latin-1 where the bytes are not valid UTF-8.
 
 ## Frames
