@@ -1,0 +1,19 @@
+{
+	"nav.label": "Sezioni principali",
+	"map.title": "Mappa",
+	"map.empty": "Mappa in arrivo",
+	"map.emptyHint": "Mostrerà le stazioni intorno a te, con l'età di ogni posizione.",
+	"stations.title": "Stazioni",
+	"stations.empty": "Elenco stazioni in arrivo",
+	"stations.emptyHint": "Per ogni stazione: distanza e ora dell'ultimo ascolto.",
+	"messages.title": "Messaggi",
+	"messages.empty": "Messaggi in arrivo",
+	"messages.emptyHint": "Una conversazione per nominativo, con lo stato di consegna.",
+	"connections.title": "Connessioni",
+	"connections.empty": "Connessioni in arrivo",
+	"connections.emptyHint": "Prima APRS-IS, poi TNC KISS via TCP, Bluetooth e USB.",
+	"engine.title": "Motore radio",
+	"engine.loading": "Avvio in corso…",
+	"engine.idle": "Pronto, versione {version}",
+	"engine.failed": "Motore radio fermo. Chiudi e riapri l'app."
+}

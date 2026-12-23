@@ -1,0 +1,19 @@
+{
+	"nav.label": "Main sections",
+	"map.title": "Map",
+	"map.empty": "Map coming soon",
+	"map.emptyHint": "It will show the stations around you, with the age of each position.",
+	"stations.title": "Stations",
+	"stations.empty": "Station list coming soon",
+	"stations.emptyHint": "Each station will show its distance and when it was last heard.",
+	"messages.title": "Messages",
+	"messages.empty": "Messages coming soon",
+	"messages.emptyHint": "One conversation for each callsign, with delivery status.",
+	"connections.title": "Connections",
+	"connections.empty": "Connections coming soon",
+	"connections.emptyHint": "APRS-IS first, then KISS TNCs over TCP, Bluetooth and USB.",
+	"engine.title": "Radio engine",
+	"engine.loading": "Starting…",
+	"engine.idle": "Ready, version {version}",
+	"engine.failed": "Radio engine stopped. Close and reopen the app."
+}
