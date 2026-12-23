@@ -2,7 +2,7 @@
 
 ## Icons
 
-[Tabler Icons](https://github.com/tabler/tabler-icons) 3.61.0, MIT License. The file `src/lib/symbols.json` contains some of them,
+[Tabler Icons](https://github.com/tabler/tabler-icons) 3.61.0, MIT License. The files `src/lib/symbols.json` and `src/lib/icons.json` contain some of them,
 together with icons drawn for Callstone in the same style.
 
 MIT License

@@ -74,7 +74,7 @@
 <Header title={peer || t('messages.new')} back />
 
 {#if !peer}
-	<form class="card" onsubmit={open}>
+	<form onsubmit={open}>
 		<label for="to">{t('conversation.to')}</label>
 		<div>
 			<input
@@ -111,7 +111,7 @@
 		<button class="remove" onclick={remove}>{t('conversation.delete')}</button>
 	{/if}
 	{#if missing}
-		<section class="card">
+		<section>
 			<p class="soft">{t(`conversation.missing.${missing}`)}</p>
 			<a class="button" href={resolve('/settings')}>{t('settings.title')}</a>
 		</section>
@@ -162,7 +162,7 @@
 	}
 	.mine {
 		justify-self: end;
-		background: var(--teal-bg);
+		background: var(--accent-bg);
 	}
 	.none {
 		max-width: none;

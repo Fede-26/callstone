@@ -106,7 +106,6 @@
 		gap: 14px;
 		min-height: 64px;
 		padding: 8px 0;
-		border-bottom: 1px solid var(--line);
 		color: var(--ink);
 		text-decoration: none;
 	}

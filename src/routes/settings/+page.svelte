@@ -3,6 +3,7 @@
 	import { app } from '#lib/app.svelte.ts';
 	import Field from '#lib/Field.svelte';
 	import Header from '#lib/Header.svelte';
+	import Icon from '#lib/Icon.svelte';
 	import Passcode from '#lib/Passcode.svelte';
 	import { t, type Key } from '#lib/i18n.ts';
 	import { catalogue, names, pages, type Setting } from '#lib/settings.ts';
@@ -36,7 +37,7 @@
 />
 
 {#if words}
-	<section class="card">
+	<section class="part">
 		{#each found as { name } (name)}
 			<Field {name} />
 		{:else}
@@ -46,17 +47,28 @@
 	</section>
 {:else}
 	{#each pages as page (page)}
-		<section class="card">
+		<section class="part">
 			<h2>{t(`settings.page.${page}`)}</h2>
 			{#each plain(page) as { name } (name)}<Field {name} />{/each}
 			{#if page === 'station'}
 				<Passcode />
 			{:else if page === 'appearance'}
-				<a class="button" href={resolve('/legend')}>{t('legend.title')}</a>
+				<a class="item" href={resolve('/legend')}>
+					<Icon name="list" />
+					<span>{t('legend.title')}</span>
+					<Icon name="chevron-right" />
+				</a>
 			{:else if page === 'connection'}
-				<a class="button" href={resolve('/area')}>{t('connections.change')}</a>
+				<a class="item" href={resolve('/area')}>
+					<Icon name="map-search" />
+					<span>{t('connections.change')}</span>
+					<Icon name="chevron-right" />
+				</a>
 			{:else if page === 'data'}
-				<button onclick={clear}>{t('settings.clear')}</button>
+				<button class="item" onclick={clear}>
+					<Icon name="trash" />
+					{t('settings.clear')}
+				</button>
 			{/if}
 			{#if advanced(page).length}
 				<details>
@@ -66,16 +78,25 @@
 			{/if}
 		</section>
 	{/each}
-	<section class="card">
+	<section class="part">
 		<h2>{t('log.title')}</h2>
-		<p class="soft">{t('settings.log.text')}</p>
-		<a class="button" href={resolve('/log')}>{t('settings.log.open')}</a>
+		<a class="item" href={resolve('/log')}>
+			<Icon name="file-text" />
+			<span>{t('settings.log.open')}<small>{t('settings.log.text')}</small></span>
+			<Icon name="chevron-right" />
+		</a>
 	</section>
-	<section class="card">
+	<section class="part">
 		<h2>{t('settings.about')}</h2>
-		<p>Callstone {app.version}</p>
-		<p class="soft">{t('settings.about.text')}</p>
-		<a class="button" href={resolve('/licenses')}>{t('licenses.title')}</a>
+		<div class="item">
+			<Icon name="info-circle" />
+			<span>Callstone {app.version}<small>{t('settings.about.text')}</small></span>
+		</div>
+		<a class="item" href={resolve('/licenses')}>
+			<Icon name="license" />
+			<span>{t('licenses.title')}</span>
+			<Icon name="chevron-right" />
+		</a>
 	</section>
 {/if}
 
@@ -86,10 +107,7 @@
 	}
 	summary {
 		padding: 14px 0 6px;
-		color: var(--teal);
-		font-weight: 600;
-	}
-	.button {
-		margin-top: 8px;
+		color: var(--accent);
+		font-weight: 500;
 	}
 </style>

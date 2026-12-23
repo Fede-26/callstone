@@ -295,6 +295,9 @@
 		align-items: center;
 		gap: 8px;
 	}
+	.round {
+		background: var(--card);
+	}
 	.count {
 		padding: 6px 12px;
 		border: 1px solid var(--line);

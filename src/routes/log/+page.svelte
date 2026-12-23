@@ -29,7 +29,7 @@
 <p class="soft">{t('log.hint')}</p>
 <button onclick={copy} disabled={!lines.length}>{t(copied ? 'log.copied' : 'log.copy')}</button>
 {#if lines.length}
-	<pre class="card data">{shown.join('\n')}</pre>
+	<pre class="data">{shown.join('\n')}</pre>
 {:else}
 	<p class="soft">{t('log.empty')}</p>
 {/if}
@@ -40,7 +40,6 @@
 	}
 	pre {
 		margin-top: 16px;
-		padding: 14px;
 		font-size: 12px;
 		white-space: pre-wrap;
 	}

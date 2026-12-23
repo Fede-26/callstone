@@ -34,13 +34,13 @@
 />
 
 {#if !words}
-	<section class="card overlay">
+	<section class="overlay">
 		<Mark symbol="D&" />
 		<p>{t('legend.overlay')}</p>
 	</section>
 {/if}
 {#each groups as { category, entries } (category)}
-	<section class="card">
+	<section class="part">
 		<h2>{t(`legend.${category}`)}</h2>
 		<ul>
 			{#each entries as { symbols, name, hint } (symbols[0])}
@@ -66,6 +66,7 @@
 		display: flex;
 		align-items: center;
 		gap: 20px;
+		margin-bottom: 20px;
 	}
 	ul {
 		list-style: none;
@@ -79,9 +80,6 @@
 		gap: 14px;
 		min-height: 52px;
 		padding: 6px 0;
-	}
-	li + li {
-		border-top: 1px solid var(--line);
 	}
 	small {
 		display: block;

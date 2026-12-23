@@ -53,7 +53,6 @@
 		gap: 14px;
 		min-height: 64px;
 		padding: 8px 0;
-		border-bottom: 1px solid var(--line);
 		color: var(--ink);
 		text-decoration: none;
 	}
@@ -78,7 +77,7 @@
 		min-width: 22px;
 		padding: 0 6px;
 		border-radius: 11px;
-		background: var(--teal);
+		background: var(--accent);
 		color: var(--bg);
 		font-style: normal;
 		font-weight: 600;

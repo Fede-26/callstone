@@ -2,6 +2,7 @@
 	import { app } from './app.svelte.ts';
 	import { distance } from './format.ts';
 	import { has, t, type Key } from './i18n.ts';
+	import Icon from './Icon.svelte';
 	import Select from './Select.svelte';
 	import { describe } from './symbols.ts';
 	import { catalogue, valid, type Name, type Setting } from './settings.ts';
@@ -33,7 +34,8 @@
 	}
 </script>
 
-<div>
+<div class="item">
+	<Icon name={s.icon} />
 	<label for={name}>
 		{t(`settings.${name}` as Key)}
 		<small>{t(`settings.${name}.hint` as Key)}</small>
@@ -44,6 +46,7 @@
 			title={t(`settings.${name}` as Key)}
 			value={value as string | number}
 			options={s.options.map((o) => ({ value: o, label: option(o) }))}
+			accents={name === 'accent'}
 			onselect={set}
 		/>
 	{:else if s.type === 'toggle'}
@@ -77,62 +80,20 @@
 </div>
 
 <style>
-	div {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
-		align-items: center;
-		gap: 4px 16px;
-		padding: 12px 0;
-	}
-	div:not(:first-of-type) {
-		border-top: 1px solid var(--line);
-	}
-	small {
-		display: block;
-		color: var(--soft);
-		font-size: 14px;
-		line-height: 1.35;
-	}
-	input {
-		max-width: 44vw;
-	}
 	input:not([type]) {
-		width: 11em;
+		width: 8.5em;
+		max-width: 44vw;
+		color: var(--soft);
+		text-align: right;
 	}
-	[type='checkbox'] {
-		appearance: none;
-		position: relative;
-		width: 52px;
-		min-height: 32px;
-		padding: 0;
-		border-radius: 16px;
-		background: var(--line);
-	}
-	[type='checkbox']::after {
-		content: '';
-		position: absolute;
-		inset: 3px auto 3px 3px;
-		width: 24px;
-		border-radius: 50%;
-		background: #fff;
-		transition: translate 0.15s;
-	}
-	[type='checkbox']:checked {
-		background: var(--teal);
-	}
-	[type='checkbox']:checked::after {
-		translate: 20px;
-	}
-	.bad {
-		grid-column: 1 / -1;
+	.bad,
+	button {
+		grid-column: 2 / -1;
 	}
 	button {
-		grid-column: 1 / -1;
 		justify-self: start;
 		min-height: 36px;
 		padding: 0;
-		border: 0;
-		background: none;
 		font-size: 14px;
 	}
 </style>

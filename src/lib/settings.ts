@@ -1,3 +1,5 @@
+import type icons from './icons.json';
+
 /**
  * Every setting of the app. The settings page, its search and the checks on saved values come from this list.
  *
@@ -7,7 +9,7 @@
  * see Radio.kt.
  */
 type Page = 'beacon' | 'station' | 'connection' | 'map' | 'appearance' | 'general' | 'data';
-type Common = { page: Page; advanced?: true };
+type Common = { icon: keyof typeof icons; page: Page; advanced?: true };
 export type Choice = Common & {
 	type: 'choice';
 	default: string | number;
@@ -36,6 +38,7 @@ export const pages: Exclude<Page, 'beacon'>[] = [
 
 export const catalogue = {
 	callsign: {
+		icon: 'id',
 		page: 'station',
 		type: 'text',
 		default: '',
@@ -43,17 +46,31 @@ export const catalogue = {
 		upper: true,
 		required: true
 	},
-	transmit: { page: 'station', type: 'toggle', default: true },
+	transmit: { icon: 'send', page: 'station', type: 'toggle', default: true },
 	beaconSymbol: {
+		icon: 'mood-smile',
 		page: 'beacon',
 		type: 'choice',
 		default: 'auto',
 		options: ['auto', '/[', '/b', '/<', '/>', '/v', '/k', '/R', '/Y', '/s', '/-', '/y']
 	},
 	/** Other apps cut longer ones, and the two excluded characters have a meaning in APRS. */
-	beaconComment: { page: 'beacon', type: 'text', default: '', pattern: /^[^|~\p{Cc}]{0,43}$/u },
-	radius: { page: 'connection', type: 'choice', default: 100, options: [25, 50, 100, 200, 400] },
+	beaconComment: {
+		icon: 'message',
+		page: 'beacon',
+		type: 'text',
+		default: '',
+		pattern: /^[^|~\p{Cc}]{0,43}$/u
+	},
+	radius: {
+		icon: 'radar',
+		page: 'connection',
+		type: 'choice',
+		default: 100,
+		options: [25, 50, 100, 200, 400]
+	},
 	server: {
+		icon: 'server',
 		page: 'connection',
 		advanced: true,
 		type: 'text',
@@ -61,6 +78,7 @@ export const catalogue = {
 		pattern: /^[A-Za-z0-9.-]+$/
 	},
 	port: {
+		icon: 'plug',
 		page: 'connection',
 		advanced: true,
 		type: 'number',
@@ -69,6 +87,7 @@ export const catalogue = {
 		max: 65535
 	},
 	filter: {
+		icon: 'filter',
 		page: 'connection',
 		advanced: true,
 		type: 'text',
@@ -76,36 +95,66 @@ export const catalogue = {
 		pattern: /^[\x20-\x7e]{0,200}$/
 	},
 	mapStyle: {
+		icon: 'map',
 		page: 'map',
 		type: 'choice',
 		default: 'auto',
 		options: ['auto', 'light', 'dark', 'color']
 	},
-	mapAge: { page: 'map', type: 'choice', default: 6, options: [1, 6, 24, 0] },
-	mapLabels: { page: 'map', type: 'toggle', default: true },
-	objects: { page: 'map', type: 'toggle', default: true },
+	mapAge: { icon: 'clock', page: 'map', type: 'choice', default: 6, options: [1, 6, 24, 0] },
+	mapLabels: { icon: 'tag', page: 'map', type: 'toggle', default: true },
+	objects: { icon: 'flag', page: 'map', type: 'toggle', default: true },
 	theme: {
+		icon: 'sun',
 		page: 'appearance',
 		type: 'choice',
 		default: 'system',
 		options: ['system', 'light', 'dark']
 	},
+	/** The colours are in app.css. */
+	accent: {
+		icon: 'palette',
+		page: 'appearance',
+		type: 'choice',
+		default: 'teal',
+		options: ['teal', 'green', 'purple', 'rust', 'blue', 'grey']
+	},
 	symbols: {
+		icon: 'icons',
 		page: 'appearance',
 		type: 'choice',
 		default: 'callstone',
 		options: ['callstone', 'original']
 	},
-	start: { page: 'appearance', type: 'choice', default: 'map', options: ['map', 'stations'] },
-	language: { page: 'general', type: 'choice', default: 'system', options: ['system', 'en', 'it'] },
-	units: { page: 'general', type: 'choice', default: 'metric', options: ['metric', 'imperial'] },
+	start: {
+		icon: 'home',
+		page: 'appearance',
+		type: 'choice',
+		default: 'map',
+		options: ['map', 'stations']
+	},
+	language: {
+		icon: 'language',
+		page: 'general',
+		type: 'choice',
+		default: 'system',
+		options: ['system', 'en', 'it']
+	},
+	units: {
+		icon: 'ruler-2',
+		page: 'general',
+		type: 'choice',
+		default: 'metric',
+		options: ['metric', 'imperial']
+	},
 	coordinates: {
+		icon: 'map-pin',
 		page: 'general',
 		type: 'choice',
 		default: 'decimal',
 		options: ['decimal', 'minutes', 'locator', 'plus']
 	},
-	keepDays: { page: 'data', type: 'choice', default: 7, options: [1, 7, 30] }
+	keepDays: { icon: 'calendar', page: 'data', type: 'choice', default: 7, options: [1, 7, 30] }
 } as const satisfies Record<string, Setting>;
 
 export type Name = keyof typeof catalogue;

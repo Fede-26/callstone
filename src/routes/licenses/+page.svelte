@@ -6,7 +6,7 @@
 
 <Header title={t('licenses.title')} back />
 <p>{t('licenses.own')}</p>
-<pre class="card data">{text}</pre>
+<pre class="data">{text}</pre>
 
 <style>
 	pre {

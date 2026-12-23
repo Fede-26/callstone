@@ -138,7 +138,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: end;
-		gap: 8px;
+		gap: 8px 24px;
 		margin: 12px 0;
 	}
 	label {

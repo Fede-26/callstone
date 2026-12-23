@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { app } from './app.svelte.ts';
+	import Icon from './Icon.svelte';
 	import { t } from './i18n.ts';
 
 	let value = $state('');
@@ -14,7 +15,8 @@
 	}
 </script>
 
-<form onsubmit={save}>
+<form class="item" onsubmit={save}>
+	<Icon name="key" />
 	<label for="passcode">
 		{t('passcode.title')}
 		<small>{t(app.passcode ? 'passcode.saved' : 'passcode.hint')}</small>
@@ -38,26 +40,16 @@
 </form>
 
 <style>
-	form {
-		display: grid;
-		gap: 8px;
-		padding: 12px 0;
-		border-top: 1px solid var(--line);
-	}
-	small {
-		display: block;
-		color: var(--soft);
-		font-size: 14px;
-		line-height: 1.35;
+	/* Under the text: next to it there is no room for a field and its button. */
+	span,
+	.bad {
+		grid-column: 2 / -1;
 	}
 	span {
 		display: flex;
-		gap: 8px;
+		gap: 16px;
 	}
 	input {
 		flex: 1;
-	}
-	form > button {
-		justify-self: start;
 	}
 </style>

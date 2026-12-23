@@ -44,8 +44,9 @@
 
 	document.documentElement.lang = locale;
 	$effect(() => {
-		const { theme } = app.settings;
+		const { theme, accent } = app.settings;
 		document.documentElement.dataset.theme = theme;
+		document.documentElement.dataset.accent = accent;
 		// The name is that of the background: the icons have the opposite colour.
 		const style = { system: 'DEFAULT', light: 'LIGHT', dark: 'DARK' }[theme] as SystemBarsStyle;
 		if (Capacitor.isNativePlatform()) SystemBars.setStyle({ style });
@@ -114,7 +115,6 @@
 		justify-content: center;
 		gap: 8px;
 		min-height: 32px;
-		background: var(--card);
 		border-top: 1px solid var(--line);
 		color: var(--soft);
 		font-size: 13px;
@@ -135,7 +135,6 @@
 	}
 	nav {
 		display: flex;
-		background: var(--card);
 		padding: 0 calc(4px + var(--right)) calc(6px + var(--bottom)) calc(4px + var(--left));
 	}
 	nav a {
@@ -159,7 +158,7 @@
 		min-width: 18px;
 		padding: 0 5px;
 		border-radius: 9px;
-		background: var(--teal);
+		background: var(--accent);
 		color: var(--bg);
 		font-size: 11px;
 		font-style: normal;
@@ -168,8 +167,7 @@
 		text-align: center;
 	}
 	nav a[aria-current] {
-		background: var(--teal-bg);
-		color: var(--teal);
+		color: var(--accent);
 		font-weight: 600;
 	}
 	svg {

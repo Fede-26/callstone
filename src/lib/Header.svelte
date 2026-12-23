@@ -30,6 +30,13 @@
 		gap: 8px;
 		margin-bottom: 16px;
 	}
+	/* The arrow, not its larger touch area, is in line with the text below. */
+	button {
+		margin-left: -14px;
+	}
+	a {
+		margin-right: -13px;
+	}
 	h1 {
 		flex: 1;
 		margin: 0;

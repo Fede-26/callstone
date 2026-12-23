@@ -7,13 +7,16 @@
 		options,
 		onselect,
 		title,
-		id
+		id,
+		accents = false
 	}: {
 		value: T;
 		options: { value: T; label: string }[];
 		onselect: (value: T) => void;
 		title: string;
 		id?: string;
+		/** The values are accents: each shows its colour. */
+		accents?: boolean;
 	} = $props();
 
 	const uid = $props.id();
@@ -43,6 +46,7 @@
 	aria-label="{title}: {options.find((o) => o.value === value)?.label}"
 	onclick={() => pushState('', { choosing: uid })}
 >
+	{#if accents}<i data-accent={value}></i>{/if}
 	<span>{options.find((o) => o.value === value)?.label}</span>
 	<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg>
 </button>
@@ -62,7 +66,7 @@
 		<fieldset>
 			<legend>{title}</legend>
 			{#each options as option (option.value)}
-				<label>
+				<label data-accent={accents ? option.value : undefined}>
 					<!-- On click, so that the option in use closes the list too. -->
 					<input
 						type="radio"
@@ -77,6 +81,7 @@
 							moving = false;
 						}}
 					/>
+					{#if accents}<i></i>{/if}
 					{option.label}
 				</label>
 			{/each}
@@ -88,9 +93,16 @@
 	.field {
 		justify-content: space-between;
 		max-width: 44vw;
-		color: var(--ink);
+		color: var(--soft);
 		font-weight: 400;
-		text-align: left;
+		text-align: right;
+	}
+	i {
+		flex: none;
+		width: 20px;
+		height: 20px;
+		border-radius: 50%;
+		background: var(--accent);
 	}
 	svg {
 		flex: none;
@@ -158,12 +170,12 @@
 		font-size: 16px;
 	}
 	label:has(:checked) {
-		background: var(--teal-bg);
-		color: var(--teal);
+		background: var(--accent-bg);
+		color: var(--accent);
 		font-weight: 600;
 	}
 	label:focus-within:has(:focus-visible) {
-		outline: 2px solid var(--teal);
+		outline: 2px solid var(--accent);
 		outline-offset: -2px;
 	}
 	input {
@@ -179,6 +191,6 @@
 		outline: none;
 	}
 	input:checked {
-		border: 7px solid var(--teal);
+		border: 7px solid var(--accent);
 	}
 </style>

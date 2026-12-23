@@ -5,6 +5,7 @@
 	import Empty from '#lib/Empty.svelte';
 	import { age, altitude, compass, coordinates, fromCentre, speed } from '#lib/format.ts';
 	import Header from '#lib/Header.svelte';
+	import Icon from '#lib/Icon.svelte';
 	import { has, t } from '#lib/i18n.ts';
 	import Mark from '#lib/Mark.svelte';
 	import MiniMap from '#lib/MiniMap.svelte';
@@ -54,17 +55,19 @@
 		</div>
 	</section>
 	{#if !station.sender}
-		<a class="button" href="{resolve('/conversation')}?with={encodeURIComponent(name)}">
+		<a class="item" href="{resolve('/conversation')}?with={encodeURIComponent(name)}">
+			<Icon name="message" />
 			{t('station.write')}
 		</a>
 	{/if}
 	{#if position}
 		<MiniMap {position} />
-		<a class="button" href="{resolve('/')}?station={encodeURIComponent(name)}">
+		<a class="item" href="{resolve('/')}?station={encodeURIComponent(name)}">
+			<Icon name="map" />
 			{t('station.map')}
 		</a>
 	{/if}
-	<dl class="card">
+	<dl class="part">
 		{#each facts as [label, value] (label)}
 			<div>
 				<dt>{label}</dt>
@@ -72,7 +75,7 @@
 			</div>
 		{/each}
 	</dl>
-	<section class="card">
+	<section class="part">
 		<h2>{t('station.raw')}</h2>
 		<p class="data">{station.raw}</p>
 	</section>
@@ -90,20 +93,14 @@
 	code {
 		color: var(--soft);
 	}
-	.button {
-		margin-bottom: 16px;
-	}
 	dl {
-		padding: 6px 20px;
+		margin: 12px 0 0;
 	}
 	dl div {
 		display: grid;
 		grid-template-columns: minmax(110px, 1fr) 2fr;
 		gap: 12px;
-		padding: 10px 0;
-	}
-	dl div + div {
-		border-top: 1px solid var(--line);
+		padding: 7px 0;
 	}
 	dt {
 		color: var(--soft);

@@ -7,6 +7,7 @@
 	import Field from '#lib/Field.svelte';
 	import { age } from '#lib/format.ts';
 	import Header from '#lib/Header.svelte';
+	import Icon from '#lib/Icon.svelte';
 	import { t, type Key } from '#lib/i18n.ts';
 	import { areaView, cell, createMap, type View } from '#lib/map.ts';
 	import Select from '#lib/Select.svelte';
@@ -105,8 +106,9 @@
 </script>
 
 {#snippet precision(key: Mode | 'once')}
-	<label for="precision-{key}">
-		{t('beacon.precision')}
+	<div class="item">
+		<Icon name="target" />
+		<label for="precision-{key}">{t('beacon.precision')}</label>
 		<Select
 			id="precision-{key}"
 			title={t('beacon.precision')}
@@ -116,19 +118,19 @@
 				: precisions}
 			onselect={(value) => value >= 0 && precise(key, value)}
 		/>
-	</label>
+	</div>
 {/snippet}
 
 <Header title={t('beacon.title')} back />
 <p class="soft intro">{t('beacon.public')}</p>
 
 {#if missing}
-	<section class="card">
+	<section class="part">
 		<p>{t(`beacon.missing.${missing}`)}</p>
 		<a class="button" href={resolve('/settings')}>{t('settings.title')}</a>
 	</section>
 {:else}
-	<section class="card">
+	<section class="part">
 		<h2>{t('beacon.automatic')}</h2>
 		<div class="state" aria-live="polite">
 			{#if saved.mode === 'off'}
@@ -159,12 +161,13 @@
 		<fieldset>
 			<legend>{t('beacon.mode')}</legend>
 			{#each modes as option (option)}
-				<label class="mode">
-					<input type="radio" name="mode" value={option} bind:group={mode} />
+				<label class="item">
+					<Icon name={option === 'fixed' ? 'map-pin' : option} />
 					<span>
 						{t(`beacon.${option}`)}
-						<small class="soft">{t(`beacon.${option}.hint`)}</small>
+						<small>{t(`beacon.${option}.hint`)}</small>
 					</span>
+					<input type="radio" name="mode" value={option} bind:group={mode} />
 				</label>
 			{/each}
 		</fieldset>
@@ -191,14 +194,14 @@
 	</section>
 
 	{#if saved.mode !== 'off' && unrestricted !== undefined}
-		<section class="card">
+		<section class="part">
 			<h2>{t('beacon.battery.title')}</h2>
 			<p class="soft">{t(unrestricted ? 'beacon.battery.ok' : 'beacon.battery.ask')}</p>
 			{#if !unrestricted}<button onclick={allow}>{t('beacon.battery.allow')}</button>{/if}
 		</section>
 	{/if}
 
-	<section class="card">
+	<section class="part">
 		<h2>{t('beacon.once')}</h2>
 		<p class="soft">{t('beacon.once.hint')}</p>
 		{@render precision('once')}
@@ -212,7 +215,7 @@
 		{/if}
 	</section>
 
-	<section class="card">
+	<section class="part">
 		<h2>{t('beacon.look')}</h2>
 		<Field name="beaconSymbol" />
 		<Field name="beaconComment" />
@@ -223,16 +226,12 @@
 	.intro {
 		margin-bottom: 16px;
 	}
-	.card {
-		display: grid;
-		justify-items: start;
-		gap: 12px;
+	.part > p,
+	.state {
+		margin-bottom: 8px;
 	}
-	.card > :global(*) {
-		min-width: 0;
-	}
-	h2 {
-		margin: 0;
+	.primary {
+		margin-top: 12px;
 	}
 	.state {
 		display: grid;
@@ -243,38 +242,20 @@
 		margin: 0;
 		padding: 0;
 		border: 0;
-		justify-self: stretch;
 	}
 	legend {
 		padding: 0;
-		font-weight: 600;
+		color: var(--soft);
+		font-size: 14px;
 	}
-	.mode {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-		min-height: 48px;
-		padding: 8px 0;
-	}
-	.mode input {
-		flex: none;
+	[type='radio'] {
 		width: 22px;
 		min-height: 22px;
 		margin: 0;
-		accent-color: var(--teal);
-	}
-	small {
-		display: block;
-		font-size: 14px;
-		line-height: 1.35;
-	}
-	label:not(.mode) {
-		display: grid;
-		gap: 4px;
+		accent-color: var(--accent);
 	}
 	.frame {
 		position: relative;
-		justify-self: stretch;
 		height: 260px;
 		overflow: hidden;
 		border: 1px solid var(--line);

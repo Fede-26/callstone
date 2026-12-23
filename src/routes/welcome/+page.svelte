@@ -23,7 +23,7 @@
 <h1>{t('welcome.title')}</h1>
 <p class="soft">{t('welcome.intro')}</p>
 
-<form class="card" onsubmit={next}>
+<form onsubmit={next}>
 	<h2><label for="callsign">{t('welcome.callsign')}</label></h2>
 	<p class="soft">{t('welcome.callsignHint')}</p>
 	<p class="notice">{t('welcome.licence')}</p>
@@ -46,13 +46,11 @@
 	}
 	.notice {
 		padding: 12px 14px;
-		border-left: 4px solid var(--warn);
-		border-radius: 6px;
-		background: var(--bg);
+		border-left: 2px solid var(--warn);
 	}
 	form input {
 		width: 9em;
-		margin-right: 8px;
+		margin-right: 16px;
 		text-transform: uppercase;
 	}
 	.bad {
