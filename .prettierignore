@@ -1,0 +1,5 @@
+pnpm-lock.yaml
+/LICENSE
+
+# Native project: Gradle, Kotlin and generated resources.
+/android/

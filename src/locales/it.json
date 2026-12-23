@@ -1,0 +1,19 @@
+{
+	"nav.label": "Sezioni principali",
+	"map.title": "Mappa",
+	"map.empty": "Nessuna stazione da mostrare",
+	"map.emptyHint": "La mappa arriverà con il feed APRS-IS, in una prossima versione.",
+	"stations.title": "Stazioni",
+	"stations.empty": "Nessuna stazione ascoltata",
+	"stations.emptyHint": "Le stazioni compariranno qui appena Callstone potrà ricevere pacchetti.",
+	"messages.title": "Messaggi",
+	"messages.empty": "Nessun messaggio",
+	"messages.emptyHint": "Qui compariranno le conversazioni, una per ogni nominativo.",
+	"connections.title": "Connessioni",
+	"connections.empty": "Nessuna connessione",
+	"connections.emptyHint": "Questa versione non può ancora collegarsi ad APRS-IS o a un TNC.",
+	"engine.title": "Motore radio",
+	"engine.loading": "Avvio in corso…",
+	"engine.idle": "Pronto, versione {version}",
+	"engine.failed": "Il motore radio non risponde. Chiudi e riapri l'app."
+}

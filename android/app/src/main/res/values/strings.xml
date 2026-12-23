@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Callstone</string>
+    <string name="title_activity_main">Callstone</string>
+    <string name="package_name">top.zotti.callstone</string>
+    <string name="custom_url_scheme">top.zotti.callstone</string>
+</resources>

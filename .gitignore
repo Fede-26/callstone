@@ -7,3 +7,7 @@
 .env.*
 !.env.example
 local.properties
+
+node_modules
+/.svelte-kit
+/build
