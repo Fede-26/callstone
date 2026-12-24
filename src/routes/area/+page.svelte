@@ -66,13 +66,13 @@
 		);
 	}
 
-	async function save() {
+	async function save(listen = false) {
 		await app.set({
 			longitude: Number(centre[0].toFixed(3)),
 			latitude: Number(centre[1].toFixed(3)),
 			radius
 		});
-		if (first) await engine.listen({ line: 'internet', on: true });
+		if (listen) await engine.listen({ line: 'internet', on: true });
 		if (first) goto(resolve('/'), { replaceState: true });
 		else history.back();
 	}
@@ -100,9 +100,12 @@
 			</button>
 		</div>
 		{#if problem}<p class="bad" role="alert">{t('area.problem')}</p>{/if}
-		<button class="primary" onclick={save} disabled={!map}>
+		<button class="primary" onclick={() => save(first)} disabled={!map}>
 			{first ? t('area.start') : t('area.save')}
 		</button>
+		{#if first}
+			<button class="later" onclick={() => save()} disabled={!map}>{t('area.later')}</button>
+		{/if}
 	</section>
 </div>
 
@@ -145,8 +148,12 @@
 		display: grid;
 		font-size: 14px;
 	}
-	.primary {
+	.primary,
+	.later {
 		width: 100%;
+	}
+	.later {
+		margin-top: 8px;
 	}
 	.bad {
 		margin-bottom: 12px;
