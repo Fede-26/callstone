@@ -9,7 +9,13 @@ import type icons from './icons.json';
  * those that start with tnc: see Radio.kt.
  */
 type Page = 'beacon' | 'station' | 'connection' | 'tnc' | 'map' | 'appearance' | 'general' | 'data';
-type Common = { icon: keyof typeof icons; page: Page; advanced?: true };
+/** [link] is the only TNC connection that uses it. */
+type Common = {
+	icon: keyof typeof icons;
+	page: Page;
+	advanced?: true;
+	link?: 'tcp' | 'usb' | 'audio';
+};
 export type Choice = Common & {
 	type: 'choice';
 	default: string | number;
@@ -100,20 +106,67 @@ export const catalogue = {
 		page: 'tnc',
 		type: 'choice',
 		default: 'tcp',
-		options: ['tcp', 'usb']
+		options: ['tcp', 'usb', 'audio']
 	},
 	tncHost: {
 		icon: 'server',
 		page: 'tnc',
+		link: 'tcp',
 		type: 'text',
 		default: '',
 		pattern: /^[A-Za-z0-9.:-]*$/
 	},
-	tncPort: { icon: 'plug', page: 'tnc', type: 'number', default: 8001, min: 1, max: 65535 },
+	tncPort: {
+		icon: 'plug',
+		page: 'tnc',
+		link: 'tcp',
+		type: 'number',
+		default: 8001,
+		min: 1,
+		max: 65535
+	},
+	tncPtt: {
+		icon: 'plug',
+		page: 'tnc',
+		link: 'audio',
+		type: 'choice',
+		default: 'vox',
+		options: ['vox', 'rts', 'dtr']
+	},
+	/** In hertz. With 0 the engine takes the best one of the sound card. */
+	tncRate: {
+		icon: 'radar',
+		page: 'tnc',
+		link: 'audio',
+		type: 'choice',
+		default: 0,
+		options: [0, 8000, 11025, 16000, 22050, 44100, 48000]
+	},
+	/** As a percentage. */
+	tncLevel: {
+		icon: 'radar',
+		page: 'tnc',
+		link: 'audio',
+		type: 'number',
+		default: 50,
+		min: 1,
+		max: 100
+	},
+	/** In milliseconds. */
+	tncDelay: {
+		icon: 'clock',
+		page: 'tnc',
+		link: 'audio',
+		type: 'number',
+		default: 300,
+		min: 100,
+		max: 2000
+	},
 	/** Only a TNC with a real serial port behind its USB chip needs it. */
 	tncBaud: {
 		icon: 'plug',
 		page: 'tnc',
+		link: 'usb',
 		advanced: true,
 		type: 'number',
 		default: 115200,

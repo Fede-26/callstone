@@ -70,6 +70,8 @@ export interface Engine {
 	clear(): Promise<void>;
 	/** The last events of the connections, from the oldest. */
 	log(): Promise<{ lines: LogLine[] }>;
+	/** The peak of the sound from the radio in the last half second, from 0 to 100. Only with an audio cable. */
+	level(): Promise<{ level: number }>;
 	/** Without a value, forgets the passcode. */
 	passcode(options: { value?: number }): Promise<void>;
 	/** Queues a message. The engine sends it, and repeats it until the acknowledgement. */

@@ -20,7 +20,7 @@ class App {
 		[this.internet, this.tnc].some((c) => c.state === 'connected' && c.verified)
 	);
 	/** Whether Callstone knows where the TNC is. */
-	readonly hasTnc = $derived(this.settings.tncLink === 'usb' || this.settings.tncHost !== '');
+	readonly hasTnc = $derived(this.settings.tncLink !== 'tcp' || this.settings.tncHost !== '');
 	/** What the user must do before anything can leave. */
 	readonly missing = $derived(
 		this.hasTnc && this.settings.tncTransmit

@@ -6,6 +6,7 @@
 	import Field from '#lib/Field.svelte';
 	import Header from '#lib/Header.svelte';
 	import Icon from '#lib/Icon.svelte';
+	import Level from '#lib/Level.svelte';
 	import Passcode from '#lib/Passcode.svelte';
 	import { t, type Key } from '#lib/i18n.ts';
 
@@ -133,6 +134,10 @@
 <section class="part">
 	<h2>{t('connections.tnc')}</h2>
 	<Field name="tncLink" />
+	{#if s.tncLink === 'audio'}
+		<Field name="tncPtt" />
+		{#if s.tncPtt === 'vox'}<p class="soft">{t('connections.vox')}</p>{/if}
+	{/if}
 	{#if app.hasTnc}
 		<label class="item">
 			<Icon name="antenna" />
@@ -145,9 +150,9 @@
 						{t(
 							r.reason === 'lost'
 								? 'connections.lost'
-								: s.tncLink === 'usb'
-									? 'connections.usb.unreachable'
-									: 'connections.tnc.unreachable'
+								: s.tncLink === 'tcp'
+									? 'connections.tnc.unreachable'
+									: `connections.${s.tncLink}.unreachable`
 						)}
 					{:else}
 						{t(`connections.${r.state}`)}
@@ -162,6 +167,7 @@
 				onchange={(e) => run(engine.listen({ line: 'tnc', on: e.currentTarget.checked }))}
 			/>
 		</label>
+		{#if s.tncLink === 'audio' && r.state === 'connected'}<Level />{/if}
 		{#if r.state === 'waiting'}
 			<button class="item" disabled={busy} onclick={() => run(engine.reconnect({ line: 'tnc' }))}>
 				<Icon name="refresh" />

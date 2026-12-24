@@ -11,26 +11,70 @@ import com.hoho.android.usbserial.driver.UsbSerialDriver
 import com.hoho.android.usbserial.driver.UsbSerialPort
 import com.hoho.android.usbserial.driver.UsbSerialProber
 import top.zotti.callstone.engine.connection.Port
+import top.zotti.callstone.engine.connection.SoundTnc
 import java.io.IOException
 
-/** TNCs that look like a serial port on USB. */
+/** TNCs that look like a serial port on USB, and serial ports that key the radio. */
 class Usb(private val context: Context) {
     private val manager = context.getSystemService(UsbManager::class.java)
     private val power = context.getSystemService(PowerManager::class.java)
 
-    /**
-     * The first one, as phones have one port. Never an AIOC: it is a sound card whose serial port only keys the radio,
-     * so opening it would transmit.
-     */
-    private fun find(): UsbSerialDriver? = UsbSerialProber.getDefaultProber().findAllDrivers(manager)
-        .firstOrNull { it.device.vendorId != AIOC_VENDOR || it.device.productId != AIOC_PRODUCT }
+    /** The first one, as phones have one port. An AIOC only [keys] the radio: as a TNC, opening it would transmit. */
+    private fun find(keys: Boolean): UsbSerialDriver? = UsbSerialProber.getDefaultProber().findAllDrivers(manager)
+        .firstOrNull { keys || it.device.vendorId != AIOC_VENDOR || it.device.productId != AIOC_PRODUCT }
+
+    /** The name of the device, and its first port, open. */
+    private fun connect(keys: Boolean): Pair<String, UsbSerialPort> {
+        val driver = find(keys) ?: throw IOException("No serial port on USB")
+        if (!manager.hasPermission(driver.device)) throw IOException("No permission for the serial port on USB")
+        val connection = manager.openDevice(driver.device) ?: throw IOException("Android does not open the serial port on USB")
+        val port = driver.ports.first()
+        port.open(connection)
+        return (driver.device.productName ?: "USB") to port
+    }
+
+    /** The wire of the serial port that keys the radio. The other one stays low. */
+    enum class Line { RTS, DTR }
+
+    fun key(line: Line): SoundTnc.Key = Button(line)
+
+    private inner class Button(private val line: Line) : SoundTnc.Key {
+        private var port: UsbSerialPort? = null
+        private var closed = false
+
+        @Synchronized
+        override fun open() {
+            if (closed) throw IOException("Closed")
+            port = guard { connect(keys = true).second }
+            press(false)
+        }
+
+        @Synchronized
+        override fun press(down: Boolean) = guard {
+            val port = port ?: throw IOException("Closed")
+            if (line == Line.RTS) port.setRTS(down) else port.setDTR(down)
+        }
+
+        @Synchronized
+        override fun close() {
+            closed = true
+            if (port == null) return
+            try {
+                press(false)
+            } catch (_: IOException) {
+                // The cable came out.
+            }
+            port?.shut()
+            port = null
+        }
+    }
 
     /**
-     * Asks the user for the permission to use the TNC, which Android forgets when the cable comes out. False if there is
-     * nothing to ask. The answer arrives as [ANSWER].
+     * Asks the user for the permission to use the TNC, or with [keys] the port that keys the radio. Android forgets it when
+     * the cable comes out. False if there is nothing to ask. The answer arrives as [ANSWER].
      */
-    fun ask(): Boolean {
-        val device = find()?.device ?: return false
+    fun ask(keys: Boolean): Boolean {
+        val device = find(keys)?.device ?: return false
         if (manager.hasPermission(device)) return false
         // Mutable, because Android adds the answer.
         val flags = if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
@@ -57,12 +101,8 @@ class Usb(private val context: Context) {
         // Without a time limit: a packet can arrive at any moment, and a sleeping processor would miss it.
         @SuppressLint("WakelockTimeout")
         override fun open() = guard {
-            val driver = find() ?: throw IOException("No TNC on USB")
-            if (!manager.hasPermission(driver.device)) throw IOException("No permission for the TNC on USB")
-            val connection = manager.openDevice(driver.device) ?: throw IOException("Android does not open the TNC on USB")
-            driver.device.productName?.let { name = it }
-            val port = driver.ports.first()
-            port.open(connection)
+            val (device, port) = connect(keys = false)
+            name = device
             synchronized(this) {
                 serial = port
                 awake.acquire()
@@ -96,19 +136,21 @@ class Usb(private val context: Context) {
             val port = serial ?: return
             serial = null
             awake.release()
-            try {
-                port.close()
-            } catch (_: IOException) {
-                // It was closing already.
-            }
+            port.shut()
         }
+    }
 
-        /** The driver throws other exceptions too when the cable comes out, or when another thread closes the port. */
-        private fun <T> guard(block: () -> T): T = try {
-            block()
-        } catch (e: RuntimeException) {
-            throw IOException(e)
-        }
+    private fun UsbSerialPort.shut() = try {
+        close()
+    } catch (_: IOException) {
+        // It was closing already.
+    }
+
+    /** The driver throws other exceptions too when the cable comes out, or when another thread closes the port. */
+    private fun <T> guard(block: () -> T): T = try {
+        block()
+    } catch (e: RuntimeException) {
+        throw IOException(e)
     }
 
     companion object {

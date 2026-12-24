@@ -41,8 +41,9 @@ The base is the [APRS Protocol Reference 1.0.1](https://hamwaves.com/prs/doc/200
 
 ## Frames
 
-| Protocol | Limits                                                                       |
-| -------- | ---------------------------------------------------------------------------- |
-| APRS-IS  | TNC2 lines, including Mic-E bytes that are not printable                     |
-| AX.25    | UI frames without layer 3, up to eight repeaters, SSID from 0 to 15          |
-| KISS     | Data frames up to 2048 bytes, on any port. Commands from the TNC are skipped |
+| Protocol | Limits                                                                         |
+| -------- | ------------------------------------------------------------------------------ |
+| APRS-IS  | TNC2 lines, including Mic-E bytes that are not printable                       |
+| AX.25    | UI frames without layer 3, up to eight repeaters, SSID from 0 to 15            |
+| KISS     | Data frames up to 2048 bytes, on any port. Commands from the TNC are skipped   |
+| AFSK     | Bell 202 at 1200 baud, with an audio cable. Sample rates from 8000 to 48000 Hz |

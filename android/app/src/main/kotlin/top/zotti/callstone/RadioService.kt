@@ -49,7 +49,7 @@ class RadioService : Service() {
             this@RadioService.network = network
             radio.engine.log.add(if (moved) "The phone moved to network $network" else "Network $network")
             // A cable does not depend on the network.
-            for (line in listOfNotNull(radio.engine.internet, radio.engine.tnc.takeUnless { radio.tncOnUsb })) {
+            for (line in listOfNotNull(radio.engine.internet, radio.engine.tnc.takeUnless { radio.wired })) {
                 if (moved || line.state is Link.State.Waiting) line.reconnect()
             }
         }
@@ -57,12 +57,12 @@ class RadioService : Service() {
         override fun onLost(network: Network) = radio.engine.log.add("Network $network lost")
     }
 
-    /** The user plugged something in, or answered the question of [Usb.ask]. */
+    /** The user plugged something in, or answered the question of [Radio.askUsb]. */
     private val cables = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val tnc = radio.engine.tnc
-            if (!radio.tncOnUsb || tnc.state == null) return
-            if (intent.action == UsbManager.ACTION_USB_DEVICE_ATTACHED && radio.usb.ask()) return
+            if (!radio.wired || tnc.state == null) return
+            if (intent.action == UsbManager.ACTION_USB_DEVICE_ATTACHED && radio.askUsb()) return
             if (tnc.state is Link.State.Waiting) tnc.reconnect()
         }
     }
@@ -75,6 +75,12 @@ class RadioService : Service() {
 
     /** Whether the service may use the GPS with the app in the background. */
     private var located = false
+
+    /** Whether the service may use the sound card with the app in the background. */
+    private var hearing = false
+
+    /** Whether Android refused the sound card, until the user opens the app. */
+    private var deaf = false
 
     private val listener = LocationListenerCompat { location ->
         radio.engine.beacons.fix = Fix(
@@ -119,6 +125,8 @@ class RadioService : Service() {
         val active = feed != null || tnc != null
         val beacon = radio.beacon()
         located = beacon != null && beacon.mode != Beacon.Mode.FIXED && allowed()
+        hearing = tnc != null && radio.audio && SoundCard.allowed(this)
+        deaf = false
         // Android wants the notification even from a service that is about to stop.
         radio.engine.beacons.plan = beacon.takeIf { active }
         if (!show() || !active) {
@@ -129,7 +137,8 @@ class RadioService : Service() {
         }
         follow(beacon)
         radio.engine.internet.listen(feed)
-        radio.engine.tnc.listen(tnc)
+        // Without the permission Android gives only silence, so it is better to say it.
+        radio.engine.tnc.listen(tnc.takeUnless { deaf })
         main.removeCallbacksAndMessages(null)
         refresh()
         return START_STICKY
@@ -188,6 +197,7 @@ class RadioService : Service() {
             states.any { it is Link.State.Waiting } -> R.string.waiting
             else -> R.string.connecting
         }
+        if (deaf) return title to getString(R.string.radio_paused)
         val beacon = radio.engine.beacons.plan ?: return title to null
         val sent = radio.engine.beacons.sent
         val text = when {
@@ -200,23 +210,25 @@ class RadioService : Service() {
 
     /** False if Android refuses, as it can when it restarts the service in the background. */
     private fun show(): Boolean {
-        val texts = texts()
         val radioType = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
         val gpsType = if (located && Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0
-        val start = { type: Int -> ServiceCompat.startForeground(this, NOTIFICATION, notification(texts), type) }
+        val soundType = if (hearing && Build.VERSION.SDK_INT >= 30) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0
+        val start = { type: Int -> ServiceCompat.startForeground(this, NOTIFICATION, notification(texts()), type) }
         try {
             try {
-                start(radioType or gpsType)
+                start(radioType or gpsType or soundType)
             } catch (e: SecurityException) {
-                // Only an app on the screen may start to use the GPS. The connection can still go on.
-                radio.engine.log.add("Android does not allow the GPS now: $e")
+                // Only an app on the screen may start to use the GPS or the sound card. The connection can still go on.
+                radio.engine.log.add("Android does not allow the GPS or the sound card now: $e")
                 located = false
+                deaf = hearing
+                hearing = false
                 start(radioType)
             }
         } catch (_: IllegalStateException) {
             return false
         }
-        shown = texts
+        shown = texts()
         return true
     }
 

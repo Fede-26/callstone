@@ -28,7 +28,7 @@
         <service
             android:name=".RadioService"
             android:exported="false"
-            android:foregroundServiceType="specialUse|location">
+            android:foregroundServiceType="specialUse|location|microphone">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Keeps the amateur radio network connection that the user started, to receive packets with the screen off." />
@@ -48,6 +48,9 @@
     <!-- For a TNC on USB. The app also installs on phones without it. -->
     <uses-feature android:name="android.hardware.usb.host" android:required="false" />
 
+    <!-- RECORD_AUDIO would require it. -->
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
@@ -59,6 +62,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- For the sound of a radio on a cable, also with the screen off. The microphone of the phone is never used. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <!-- To centre the area on the phone and to send the position, when the user asks. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />

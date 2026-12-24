@@ -123,7 +123,11 @@ export const simulated: Engine = {
 			line === 'tnc'
 				? {
 						server:
-							saved().tncLink === 'usb' ? 'Pico' : `${saved().tncHost}:${saved().tncPort ?? 8001}`,
+							saved().tncLink === 'usb'
+								? 'Pico'
+								: saved().tncLink === 'audio'
+									? 'USB Audio'
+									: `${saved().tncHost}:${saved().tncPort ?? 8001}`,
 						verified: saved().tncTransmit
 					}
 				: { server: 'T2TEST', verified: passcode };
@@ -153,6 +157,7 @@ export const simulated: Engine = {
 			{ time: start + 2100, text: 'Connected to T2TEST' }
 		]
 	}),
+	level: async () => ({ level: Math.round(50 + 50 * Math.sin(Date.now() / 2000)) }),
 	passcode: async ({ value }) => {
 		passcode = value !== undefined;
 		const { internet } = lines;

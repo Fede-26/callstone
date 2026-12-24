@@ -13,10 +13,13 @@
 	const all = names.map((name) => {
 		const setting: Setting = catalogue[name];
 		const texts = [name, `${name}.hint`].map((key) => t(`settings.${key}` as Key));
-		return { name, page: setting.page, advanced: setting.advanced, text: texts.join(' ') };
+		const { page, advanced, link } = setting;
+		return { name, page, advanced, link, text: texts.join(' ') };
 	});
-	const plain = (page: string) => all.filter((s) => s.page === page && !s.advanced);
-	const advanced = (page: string) => all.filter((s) => s.page === page && s.advanced);
+	/** Without the settings of the TNC connections that are not in use. The search finds them too. */
+	const used = $derived(all.filter((s) => !s.link || s.link === app.settings.tncLink));
+	const plain = (page: string) => used.filter((s) => s.page === page && !s.advanced);
+	const advanced = (page: string) => used.filter((s) => s.page === page && s.advanced);
 	const passcode = $derived(
 		`${t('passcode.title')} ${t('passcode.hint')}`.toLowerCase().includes(words)
 	);

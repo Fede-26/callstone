@@ -1,6 +1,6 @@
 # Connect a radio
 
-Callstone reaches the radio through a TNC that speaks KISS, over TCP or USB.
+Callstone reaches the radio through a TNC that speaks KISS, over TCP or USB, or with an audio cable and the modem in the app.
 
 ## Over TCP
 
@@ -16,7 +16,7 @@ turns a computer with a sound card into a TNC.
    ```
 
 3. Connect the phone to the same network as the computer.
-4. In Callstone open **Connections**. Under **Radio**, leave **TNC connection** on **Network** and enter the address of the computer as **TNC address**. A port other than 8001 goes in the
+4. In Callstone open **Connections**. Under **Radio**, leave **Radio connection** on **Network** and enter the address of the computer as **TNC address**. A port other than 8001 goes in the
    settings, under **Radio**.
 5. Turn on **Receive**. The stations that the radio hears appear on the map and in the list.
 
@@ -29,14 +29,40 @@ Prolific chip. The phone must support USB host, also called OTG.
 
 1. Set the TNC to KISS mode. With [pico_tnc](https://github.com/pfiliberti/pico_tnc), switch 1 on and switches 2 and 3 off.
 2. Connect the TNC to the phone with an OTG adapter.
-3. In Callstone open **Connections**. Under **Radio**, set **TNC connection** to **USB**.
+3. In Callstone open **Connections**. Under **Radio**, set **Radio connection** to **USB**.
 4. Turn on **Receive** and allow Callstone to use the device. Android asks again each time you plug the cable in.
 
 If the TNC has a serial port of its own behind the USB chip, set its speed in the settings, under **Radio**, **Advanced**, **USB speed**.
 
-An AIOC is a sound card, not a TNC, so Callstone ignores it.
+An AIOC is a sound card, not a TNC. Use it as in the next part.
+
+## With an audio cable
+
+This connection is experimental. The phone does the work of the TNC: 1200 baud AFSK, the packet radio of VHF. It uses a sound card on USB, such as
+an AIOC, or a cable in the headset socket. It never uses the microphone and the speaker of the phone.
+
+1. Open the squelch and turn off the battery saving of the radio.
+2. Connect the cable. In Callstone open **Connections**. Under **Radio**, set **Radio connection** to **Audio cable**.
+3. Turn on **Receive** and allow the microphone: Android asks for it for any sound that comes in.
+4. Set the volume of the radio until **Sound from the radio** says **Good**.
+
+To transmit, choose what keys the radio in **Push-to-talk**:
+
+| Choice | Use                                                              |
+| ------ | ---------------------------------------------------------------- |
+| DTR    | DTR goes up and RTS stays low, as an AIOC needs                  |
+| RTS    | RTS goes up and DTR stays low, as many serial cables need        |
+| VOX    | The radio transmits when it hears sound. Turn on its VOX as well |
+
+With VOX the radio transmits every sound of the phone. While Callstone listens, it silences notifications and stops the other apps that play
+sound. Android does not let it stop calls, alarms and key sounds: turn on airplane mode, and a Do not disturb mode that silences alarms too.
+
+If the start of the packets is lost, raise **Transmit delay** in the settings, under **Radio**.
+
+Set **Transmit level** and the media volume of the phone while another station listens: too much sound is the usual reason why nobody decodes
+you. **Sample rate** is automatic. Try another one if the sound card has problems with it.
 
 ## Transmit
 
-Set up the push-to-talk of the radio in Direwolf or on the TNC, then turn on **Transmission** under **Radio**. Your callsign needs no SSID, or
+Set up the push-to-talk of the radio in Direwolf, on the TNC or in Callstone, then turn on **Transmission** under **Radio**. Your callsign needs no SSID, or
 one from 0 to 15. The digipeaters to ask for are in the settings, under **Radio**, **Advanced**.

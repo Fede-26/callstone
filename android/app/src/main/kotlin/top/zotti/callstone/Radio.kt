@@ -13,7 +13,7 @@ import top.zotti.callstone.engine.connection.Tnc
 import java.util.Locale
 
 /** The engine with its settings and its database: one for the whole app, shared by the interface and the service. */
-class Radio private constructor(context: Context) {
+class Radio private constructor(private val context: Context) {
     private val preferences = context.getSharedPreferences("callstone", Context.MODE_PRIVATE)
     private val store = Store(context)
     private var saved = 0L
@@ -46,8 +46,26 @@ class Radio private constructor(context: Context) {
 
     val active get() = listening || listeningTnc
 
-    /** Whether the TNC is on USB instead of the network. */
-    val tncOnUsb get() = settings.optString("tncLink") == "usb"
+    /** Whether the radio is on a cable instead of the network. */
+    val wired get() = settings.optString("tncLink") in listOf("usb", "audio")
+
+    /** Whether the modem is the one in the phone. */
+    val audio get() = settings.optString("tncLink") == "audio"
+
+    /** The serial line that keys the radio, or null for VOX and while the radio only receives. */
+    private val line
+        get() = settings.run { Usb.Line.entries.find { it.name.lowercase() == optString("tncPtt") }.takeIf { optBoolean("tncTransmit", false) } }
+
+    /** How loud the radio is on the audio cable, as a percentage. */
+    @Volatile
+    var level = 0
+        private set
+
+    // Always the same one, or equal settings would look different and connect again.
+    private val onLevel = { percent: Int -> level = percent }
+
+    /** Asks for the USB permission that the radio needs. False if there is nothing to ask. */
+    fun askUsb() = wired && (!audio || line != null) && usb.ask(keys = audio)
 
     /** Null if the user does not want the radio, or if the settings are not complete. */
     fun tnc(): Tnc.Settings? {
@@ -56,7 +74,18 @@ class Radio private constructor(context: Context) {
         return try {
             Tnc.Settings(
                 callsign = s.optString("callsign"),
-                way = if (tncOnUsb) Usb.Way(usb, s.optInt("tncBaud", 115200)) else Tcp(s.optString("tncHost"), s.optInt("tncPort", 8001)),
+                way = when {
+                    audio -> SoundCard.Way(
+                        context, usb, s.optInt("tncRate"), line,
+                        // Also while it only receives: the VOX of the radio does not know.
+                        alone = s.optString("tncPtt", "vox") == "vox",
+                        delay = s.optInt("tncDelay", 300),
+                        level = s.optInt("tncLevel", 50),
+                        onLevel = onLevel,
+                    )
+                    wired -> Usb.Way(usb, s.optInt("tncBaud", 115200))
+                    else -> Tcp(s.optString("tncHost"), s.optInt("tncPort", 8001))
+                },
                 // Off until the user turns it on: it needs a licence, and the channel is shared.
                 transmit = s.optBoolean("tncTransmit", false),
                 path = s.optString("tncPath").split(',').filter(String::isNotEmpty),

@@ -28,6 +28,7 @@ import top.zotti.callstone.engine.Fix
     permissions = [
         Permission(strings = [Manifest.permission.POST_NOTIFICATIONS], alias = "notifications"),
         Permission(strings = [Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION], alias = "location"),
+        Permission(strings = [Manifest.permission.RECORD_AUDIO], alias = "microphone"),
     ],
 )
 class EnginePlugin : Plugin() {
@@ -131,9 +132,19 @@ class EnginePlugin : Plugin() {
     /** Callstone listens also without the permission: Android then hides the notification. */
     @PermissionCallback
     private fun startListening(call: PluginCall) {
+        if (needsMicrophone(call)) requestPermissionForAlias("microphone", call, "begin") else begin(call)
+    }
+
+    /** Android treats any sound that comes in as a microphone. */
+    private fun needsMicrophone(call: PluginCall) =
+        call.getString("line") == "tnc" && radio.audio && getPermissionState("microphone") != PermissionState.GRANTED
+
+    /** Without the microphone too: the interface then explains why nothing arrives. */
+    @PermissionCallback
+    private fun begin(call: PluginCall) {
         want(call, true)
         RadioService.start(context)
-        if (call.getString("line") == "tnc" && radio.tncOnUsb) radio.usb.ask()
+        if (call.getString("line") == "tnc") radio.askUsb()
         call.resolve()
     }
 
@@ -181,10 +192,17 @@ class EnginePlugin : Plugin() {
 
     @PluginMethod
     fun reconnect(call: PluginCall) {
+        if (needsMicrophone(call)) requestPermissionForAlias("microphone", call, "reconnectNow") else reconnectNow(call)
+    }
+
+    @PermissionCallback
+    private fun reconnectNow(call: PluginCall) {
         val engine = radio.engine
         val tnc = call.getString("line") == "tnc"
-        // After the answer the service connects.
-        if (!tnc || !radio.tncOnUsb || !radio.usb.ask()) (if (tnc) engine.tnc else engine.internet).reconnect()
+        // The service needs to know that it may use the microphone.
+        if (tnc && radio.audio) RadioService.start(context)
+        // After the answer about USB the service connects.
+        if (!tnc || !radio.askUsb()) (if (tnc) engine.tnc else engine.internet).reconnect()
         call.resolve()
     }
 
@@ -208,6 +226,9 @@ class EnginePlugin : Plugin() {
 
     @PluginMethod
     fun track(call: PluginCall) = call.resolve(JSObject().put("points", radio.track(call.getString("name").orEmpty())))
+
+    @PluginMethod
+    fun level(call: PluginCall) = call.resolve(JSObject().put("level", radio.level))
 
     @PluginMethod
     fun log(call: PluginCall) = call.resolve(
