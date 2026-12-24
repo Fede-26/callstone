@@ -31,7 +31,22 @@ this repository to [Obtainium](https://github.com/ImranR98/Obtainium) to receive
 
 ## Documentation
 
-See [`docs/`](docs/README.md), organised with [Diátaxis](https://diataxis.fr/).
+The pages in [`docs/`](docs/README.md) are organised with [Diátaxis](https://diataxis.fr/).
+
+### [How-to guides](docs/README.md#how-to-guides): do one thing
+
+- [Build the app](docs/how-to/build.md)
+- [Connect a radio](docs/how-to/connect-a-radio.md)
+- [Add a language](docs/how-to/add-a-language.md)
+- [Add a setting](docs/how-to/add-a-setting.md)
+
+### [Reference](docs/README.md#reference): look up a fact
+
+- [APRS support](docs/reference/aprs-support.md)
+
+### [Explanation](docs/README.md#explanation): understand how and why
+
+- [Architecture](docs/explanation/architecture.md)
 
 ## Before you transmit
 
