@@ -17,9 +17,12 @@ The stations in the pictures are invented.
 
 - **Very simple.** The map, the stations, the messages and the connections are one tap away. Few features get in, and the rare options stay under **Advanced**.
 - **Powerful where it counts.** The same few screens work with the Internet, a TNC, an audio cable or the microphone of the phone.
-- **Clear to read.** Short texts in plain words, one thing per line, and no boxes around them. Each symbol has its own icon, and stations in the same place open in an arc.
+- **Clear to read.** Short texts in plain words, one thing per line, and no boxes around them. Stations in the same place open in an arc.
 
-The theme was chosen on purpose to stay away from the usual look of vibe-coded apps. Callstone is one of them: an AI wrote the code.
+The theme was chosen on purpose to stand apart from the usual vibe-coded apps, even if this is one.
+
+I developed a new set of icons for the APRS symbols, to match the theme. If you prefer the original APRS symbols, choose **Original** in the settings, under
+**Appearance**, **APRS symbols**.
 
 ## What it does
 
