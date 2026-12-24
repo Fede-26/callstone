@@ -21,8 +21,11 @@ import top.zotti.callstone.engine.connection.Port
 import top.zotti.callstone.engine.connection.SoundTnc
 import java.io.IOException
 
-/** The sound of the radio, from a sound card on USB or a cable in the headset socket. With [wanted] 0 it chooses the rate. */
-class SoundCard(private val context: Context, private val wanted: Int, private val alone: Boolean) : SoundTnc.Sound {
+/**
+ * The sound of the radio, from a sound card on USB or a cable in the headset socket, or with [phone] from the microphone
+ * of the phone, only to receive. With [wanted] 0 it chooses the rate.
+ */
+class SoundCard(private val context: Context, private val wanted: Int, private val alone: Boolean, private val phone: Boolean) : SoundTnc.Sound {
     /**
      * The modem in the phone. Without [line] nothing keys the radio, except its own VOX. With VOX the sound card must be
      * for Callstone [alone], as the radio transmits every sound.
@@ -33,12 +36,13 @@ class SoundCard(private val context: Context, private val wanted: Int, private v
         private val rate: Int,
         private val line: Usb.Line?,
         private val alone: Boolean,
+        private val phone: Boolean,
         private val delay: Int,
         private val level: Int,
         private val onLevel: (Int) -> Unit,
     ) : Port.Way {
         override fun port(): Port =
-            SoundTnc(SoundCard(context, rate, alone), line?.let(usb::key) ?: NoKey, delay, level / 100.0, onLevel = onLevel)
+            SoundTnc(SoundCard(context, rate, alone, phone), line?.let(usb::key) ?: NoKey, delay, level / 100.0, onLevel = onLevel)
     }
 
     private object NoKey : SoundTnc.Key {
@@ -76,15 +80,15 @@ class SoundCard(private val context: Context, private val wanted: Int, private v
     @SuppressLint("MissingPermission", "WakelockTimeout")
     override fun open() = guard {
         if (!allowed(context)) throw IOException("No permission for the microphone")
-        val device = find(AudioManager.GET_DEVICES_INPUTS) ?: throw IOException("No sound card and no headset cable")
+        val device = find(AudioManager.GET_DEVICES_INPUTS, if (phone) MICROPHONE else CABLES) ?: throw IOException("No sound input")
         input = device
         name = device.productName.toString()
         // An empty list means any rate. More than 48000 only costs work.
         rate = if (wanted > 0) wanted else device.sampleRates.filter { it in 8000..48000 }.maxOrNull() ?: 48000
         val format = format(AudioFormat.CHANNEL_IN_MONO)
         val least = AudioRecord.getMinBufferSize(rate, format.channelMask, format.encoding)
-        // The other sources adjust the volume and remove noise, which damages the tones.
-        val raw = audio.getProperty(AudioManager.PROPERTY_SUPPORT_AUDIO_SOURCE_UNPROCESSED) == "true"
+        // The other sources adjust the volume and remove noise, which damages the tones. From the air the raw sound is too weak.
+        val raw = !phone && audio.getProperty(AudioManager.PROPERTY_SUPPORT_AUDIO_SOURCE_UNPROCESSED) == "true"
         val made = AudioRecord.Builder()
             .setAudioSource(if (raw) MediaRecorder.AudioSource.UNPROCESSED else MediaRecorder.AudioSource.VOICE_RECOGNITION)
             .setAudioFormat(format)
@@ -112,7 +116,7 @@ class SoundCard(private val context: Context, private val wanted: Int, private v
         val now = SystemClock.elapsedRealtime()
         if (now - checked > CHECK_MILLISECONDS) {
             checked = now
-            // Without the cable Android goes on with the microphone of the phone.
+            // Without the cable Android goes on with the microphone of the phone, and the other way round.
             val there = audio.getDevices(AudioManager.GET_DEVICES_INPUTS).any { it.id == input?.id }
             val used = record?.routedDevice?.type
             if (!there || used != null && used != input?.type) throw IOException("The sound card is no longer in use")
@@ -129,7 +133,7 @@ class SoundCard(private val context: Context, private val wanted: Int, private v
     }
 
     override fun play(samples: ShortArray) = guard {
-        val device = find(AudioManager.GET_DEVICES_OUTPUTS) ?: throw IOException("No sound output to the radio")
+        val device = find(AudioManager.GET_DEVICES_OUTPUTS, CABLES) ?: throw IOException("No sound output to the radio")
         val format = format(AudioFormat.CHANNEL_OUT_MONO)
         val least = AudioTrack.getMinBufferSize(rate, format.channelMask, format.encoding)
         val track = AudioTrack.Builder()
@@ -175,9 +179,8 @@ class SoundCard(private val context: Context, private val wanted: Int, private v
     private fun format(channels: Int) =
         AudioFormat.Builder().setSampleRate(rate).setChannelMask(channels).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build()
 
-    /** Never the microphone and the speaker of the phone. */
-    private fun find(direction: Int) =
-        audio.getDevices(direction).filter { it.type in CABLES }.minByOrNull { CABLES.indexOf(it.type) }
+    private fun find(direction: Int, types: List<Int>) =
+        audio.getDevices(direction).filter { it.type in types }.minByOrNull { types.indexOf(it.type) }
 
     private fun <T> guard(block: () -> T): T = try {
         block()
@@ -195,6 +198,7 @@ class SoundCard(private val context: Context, private val wanted: Int, private v
         )
         private val ATTRIBUTES: AudioAttributes =
             AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
+        private val MICROPHONE = listOf(AudioDeviceInfo.TYPE_BUILTIN_MIC)
         private const val CHECK_MILLISECONDS = 1000L
         private const val LATE_MILLISECONDS = 3000L
         private const val TAIL_MILLISECONDS = 60L

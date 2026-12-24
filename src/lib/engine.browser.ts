@@ -123,12 +123,9 @@ export const simulated: Engine = {
 			line === 'tnc'
 				? {
 						server:
-							saved().tncLink === 'usb'
-								? 'Pico'
-								: saved().tncLink === 'audio'
-									? 'USB Audio'
-									: `${saved().tncHost}:${saved().tncPort ?? 8001}`,
-						verified: saved().tncTransmit
+							{ usb: 'Pico', audio: 'USB Audio', mic: 'Phone' }[saved().tncLink as string] ??
+							`${saved().tncHost}:${saved().tncPort ?? 8001}`,
+						verified: saved().tncTransmit && saved().tncLink !== 'mic'
 					}
 				: { server: 'T2TEST', verified: passcode };
 		lines[line] = on

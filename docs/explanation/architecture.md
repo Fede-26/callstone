@@ -59,7 +59,8 @@ Bell 202 tones and back at any sample rate from 8000 Hz, without converting the 
 another balance between the two tones, because radios change it. `SoundTnc` waits for a free channel, keys the radio, and releases it after the
 last sample or as soon as anything fails.
 
-`SoundCard.kt` gives the sound of Android to the modem, from a cable only. It stops if Android moves to the microphone of the phone. The
+`SoundCard.kt` gives the sound of Android to the modem, from a cable or from the microphone of the phone, as the user chooses. It stops if Android moves
+from one to the other. With the microphone Callstone only receives. The
 service then has the type `microphone`, with the same limits as `location`. The PTT is a serial line in `Usb.kt`, or the VOX of the radio.
 With VOX, `SoundCard.kt` holds the exclusive audio focus while it listens. Android then stops other apps, and mutes notifications because the
 same app also records. It takes the focus back every second if another app gets it.

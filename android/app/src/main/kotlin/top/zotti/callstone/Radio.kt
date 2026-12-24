@@ -46,17 +46,20 @@ class Radio private constructor(private val context: Context) {
 
     val active get() = listening || listeningTnc
 
-    /** Whether the radio is on a cable instead of the network. */
-    val wired get() = settings.optString("tncLink") in listOf("usb", "audio")
+    /** Whether the radio is near the phone instead of on the network. */
+    val wired get() = settings.optString("tncLink") in listOf("usb", "audio", "mic")
 
     /** Whether the modem is the one in the phone. */
-    val audio get() = settings.optString("tncLink") == "audio"
+    val audio get() = settings.optString("tncLink") in listOf("audio", "mic")
+
+    /** Whether it hears the radio through the air. It then only receives. */
+    private val phone get() = settings.optString("tncLink") == "mic"
 
     /** The serial line that keys the radio, or null for VOX and while the radio only receives. */
     private val line
-        get() = settings.run { Usb.Line.entries.find { it.name.lowercase() == optString("tncPtt") }.takeIf { optBoolean("tncTransmit", false) } }
+        get() = settings.run { Usb.Line.entries.find { it.name.lowercase() == optString("tncPtt") }.takeIf { !phone && optBoolean("tncTransmit", false) } }
 
-    /** How loud the radio is on the audio cable, as a percentage. */
+    /** How loud the radio is in the modem of the phone, as a percentage. */
     @Volatile
     var level = 0
         private set
@@ -78,7 +81,8 @@ class Radio private constructor(private val context: Context) {
                     audio -> SoundCard.Way(
                         context, usb, s.optInt("tncRate"), line,
                         // Also while it only receives: the VOX of the radio does not know.
-                        alone = s.optString("tncPtt", "vox") == "vox",
+                        alone = !phone && s.optString("tncPtt", "vox") == "vox",
+                        phone = phone,
                         delay = s.optInt("tncDelay", 300),
                         level = s.optInt("tncLevel", 50),
                         onLevel = onLevel,
@@ -87,7 +91,7 @@ class Radio private constructor(private val context: Context) {
                     else -> Tcp(s.optString("tncHost"), s.optInt("tncPort", 8001))
                 },
                 // Off until the user turns it on: it needs a licence, and the channel is shared.
-                transmit = s.optBoolean("tncTransmit", false),
+                transmit = !phone && s.optBoolean("tncTransmit", false),
                 path = s.optString("tncPath").split(',').filter(String::isNotEmpty),
             )
         } catch (_: IllegalArgumentException) {

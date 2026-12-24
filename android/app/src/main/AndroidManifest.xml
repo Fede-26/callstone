@@ -62,7 +62,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <!-- For the sound of a radio on a cable, also with the screen off. The microphone of the phone is never used. -->
+    <!-- For the sound of a radio on a cable or near the microphone of the phone, also with the screen off. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <!-- To centre the area on the phone and to send the position, when the user asks. -->

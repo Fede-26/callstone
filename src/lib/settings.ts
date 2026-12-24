@@ -9,12 +9,13 @@ import type icons from './icons.json';
  * those that start with tnc: see Radio.kt.
  */
 type Page = 'beacon' | 'station' | 'connection' | 'tnc' | 'map' | 'appearance' | 'general' | 'data';
-/** [link] is the only TNC connection that uses it. */
+type TncLink = 'tcp' | 'usb' | 'audio' | 'mic';
+/** Only the TNC connections in [links] use it, or all of them. */
 type Common = {
 	icon: keyof typeof icons;
 	page: Page;
 	advanced?: true;
-	link?: 'tcp' | 'usb' | 'audio';
+	links?: TncLink[];
 };
 export type Choice = Common & {
 	type: 'choice';
@@ -106,12 +107,12 @@ export const catalogue = {
 		page: 'tnc',
 		type: 'choice',
 		default: 'tcp',
-		options: ['tcp', 'usb', 'audio']
+		options: ['tcp', 'usb', 'audio', 'mic']
 	},
 	tncHost: {
 		icon: 'server',
 		page: 'tnc',
-		link: 'tcp',
+		links: ['tcp'],
 		type: 'text',
 		default: '',
 		pattern: /^[A-Za-z0-9.:-]*$/
@@ -119,7 +120,7 @@ export const catalogue = {
 	tncPort: {
 		icon: 'plug',
 		page: 'tnc',
-		link: 'tcp',
+		links: ['tcp'],
 		type: 'number',
 		default: 8001,
 		min: 1,
@@ -128,7 +129,7 @@ export const catalogue = {
 	tncPtt: {
 		icon: 'plug',
 		page: 'tnc',
-		link: 'audio',
+		links: ['audio'],
 		type: 'choice',
 		default: 'vox',
 		options: ['vox', 'rts', 'dtr']
@@ -137,7 +138,7 @@ export const catalogue = {
 	tncRate: {
 		icon: 'radar',
 		page: 'tnc',
-		link: 'audio',
+		links: ['audio', 'mic'],
 		type: 'choice',
 		default: 0,
 		options: [0, 8000, 11025, 16000, 22050, 44100, 48000]
@@ -146,7 +147,7 @@ export const catalogue = {
 	tncLevel: {
 		icon: 'radar',
 		page: 'tnc',
-		link: 'audio',
+		links: ['audio'],
 		type: 'number',
 		default: 50,
 		min: 1,
@@ -156,7 +157,7 @@ export const catalogue = {
 	tncDelay: {
 		icon: 'clock',
 		page: 'tnc',
-		link: 'audio',
+		links: ['audio'],
 		type: 'number',
 		default: 300,
 		min: 100,
@@ -166,7 +167,7 @@ export const catalogue = {
 	tncBaud: {
 		icon: 'plug',
 		page: 'tnc',
-		link: 'usb',
+		links: ['usb'],
 		advanced: true,
 		type: 'number',
 		default: 115200,
@@ -174,11 +175,18 @@ export const catalogue = {
 		max: 921600
 	},
 	/** Off: a radio needs a licence, and its channel is shared. */
-	tncTransmit: { icon: 'send', page: 'tnc', type: 'toggle', default: false },
+	tncTransmit: {
+		icon: 'send',
+		page: 'tnc',
+		links: ['tcp', 'usb', 'audio'],
+		type: 'toggle',
+		default: false
+	},
 	/** Up to 8 digipeaters, as many as a frame can hold. */
 	tncPath: {
 		icon: 'antenna',
 		page: 'tnc',
+		links: ['tcp', 'usb', 'audio'],
 		advanced: true,
 		type: 'text',
 		default: 'WIDE1-1,WIDE2-1',

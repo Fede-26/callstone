@@ -138,6 +138,7 @@
 		<Field name="tncPtt" />
 		{#if s.tncPtt === 'vox'}<p class="soft">{t('connections.vox')}</p>{/if}
 	{/if}
+	{#if s.tncLink === 'mic'}<p class="soft">{t('connections.mic')}</p>{/if}
 	{#if app.hasTnc}
 		<label class="item">
 			<Icon name="antenna" />
@@ -167,34 +168,36 @@
 				onchange={(e) => run(engine.listen({ line: 'tnc', on: e.currentTarget.checked }))}
 			/>
 		</label>
-		{#if s.tncLink === 'audio' && r.state === 'connected'}<Level />{/if}
+		{#if (s.tncLink === 'audio' || s.tncLink === 'mic') && r.state === 'connected'}<Level />{/if}
 		{#if r.state === 'waiting'}
 			<button class="item" disabled={busy} onclick={() => run(engine.reconnect({ line: 'tnc' }))}>
 				<Icon name="refresh" />
 				{t('connections.retry')}
 			</button>
 		{/if}
-		<label class="item">
-			<Icon name="send" />
-			<span>
-				{t('connections.transmit')}
-				<small>
-					{#if !s.tncTransmit}
-						{t('connections.receiveOnly')}
-					{:else if unfit}
-						{t('connections.tnc.unfit')}
-					{:else}
-						{t('connections.transmits', { callsign: s.callsign })}
-					{/if}
-				</small>
-			</span>
-			<input
-				type="checkbox"
-				role="switch"
-				checked={s.tncTransmit}
-				onchange={(e) => app.set({ tncTransmit: e.currentTarget.checked })}
-			/>
-		</label>
+		{#if s.tncLink !== 'mic'}
+			<label class="item">
+				<Icon name="send" />
+				<span>
+					{t('connections.transmit')}
+					<small>
+						{#if !s.tncTransmit}
+							{t('connections.receiveOnly')}
+						{:else if unfit}
+							{t('connections.tnc.unfit')}
+						{:else}
+							{t('connections.transmits', { callsign: s.callsign })}
+						{/if}
+					</small>
+				</span>
+				<input
+					type="checkbox"
+					role="switch"
+					checked={s.tncTransmit}
+					onchange={(e) => app.set({ tncTransmit: e.currentTarget.checked })}
+				/>
+			</label>
+		{/if}
 	{:else}
 		<Field name="tncHost" />
 		<p class="soft">{t('connections.tnc.hint')}</p>

@@ -23,7 +23,7 @@ class App {
 	readonly hasTnc = $derived(this.settings.tncLink !== 'tcp' || this.settings.tncHost !== '');
 	/** What the user must do before anything can leave. */
 	readonly missing = $derived(
-		this.hasTnc && this.settings.tncTransmit
+		this.hasTnc && this.settings.tncLink !== 'mic' && this.settings.tncTransmit
 			? undefined
 			: !this.passcode
 				? 'passcode'

@@ -39,7 +39,8 @@ An AIOC is a sound card, not a TNC. Use it as in the next part.
 ## With an audio cable
 
 This connection is experimental. The phone does the work of the TNC: 1200 baud AFSK, the packet radio of VHF. It uses a sound card on USB, such as
-an AIOC, or a cable in the headset socket. It never uses the microphone and the speaker of the phone.
+an AIOC, or a cable in the headset socket. It uses the cable only, never the microphone and the speaker of
+the phone.
 
 1. Open the squelch and turn off the battery saving of the radio.
 2. Connect the cable. In Callstone open **Connections**. Under **Radio**, set **Radio connection** to **Audio cable**.
@@ -61,6 +62,17 @@ If the start of the packets is lost, raise **Transmit delay** in the settings, u
 
 Set **Transmit level** and the media volume of the phone while another station listens: too much sound is the usual reason why nobody decodes
 you. **Sample rate** is automatic. Try another one if the sound card has problems with it.
+
+## With the microphone of the phone
+
+Callstone can also hear the radio through the air, without a cable. It only receives. This connection is experimental.
+
+1. Open the squelch of the radio, or set it low, and place the phone next to its speaker, in a quiet room.
+2. In **Connections**, under **Radio**, set **Radio connection** to **Phone microphone**.
+3. Turn on **Receive** and allow the microphone.
+4. Set the volume of the radio until **Sound from the radio** says **Good**.
+
+Unplug headsets: Android could use their microphone. The sound stays in the phone, and Callstone does not save it. A cable decodes more packets.
 
 ## Transmit
 
