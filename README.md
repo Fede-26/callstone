@@ -22,7 +22,7 @@ The stations in the pictures are invented.
 
 ## Status
 
-Early development. The radio connection has been tested with Direwolf over TCP, not on the air yet. USB, Bluetooth, audio cables and the microphone are experimental: nobody has tried them with a radio.
+Early development. The radio connection has been tested with Direwolf over TCP. Over USB and Bluetooth, packets went from a phone to a second radio and back, with the [Pico](https://github.com/Fede-26/pico_tnc) and [ESP32-C3](https://github.com/Fede-26/esp32c3-tnc) TNCs and a radio on a dummy load. The microphone decodes the sound of a radio next to the phone. Nobody has tried an audio cable with a radio, or transmitted on the air.
 
 ## Install
 

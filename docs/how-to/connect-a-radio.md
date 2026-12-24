@@ -38,7 +38,7 @@ An AIOC is a sound card, not a TNC. Use it as in the next part.
 
 ## Over Bluetooth
 
-This connection is experimental. It is made for Bluetooth Low Energy TNCs with the
+It is made for Bluetooth Low Energy TNCs, such as [esp32c3-tnc](https://github.com/Fede-26/esp32c3-tnc), with the
 [KISS profile](https://github.com/hessu/aprs-specs/blob/master/BLE-KISS-API.md) that several TNCs and apps share. TNCs with classic Bluetooth do
 not work.
 
