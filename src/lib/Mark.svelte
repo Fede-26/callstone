@@ -2,15 +2,22 @@
 	import { app } from './app.svelte.ts';
 	import { describe, sheet } from './symbols.ts';
 
-	let { symbol = '//' }: { symbol?: string } = $props();
+	/** With [original] it shows the classic drawing, whatever the settings say. */
+	let { symbol = '//', original: classic = false }: { symbol?: string; original?: boolean } =
+		$props();
 	const s = $derived(describe(symbol));
-	const original = $derived(app.settings.symbols === 'original' ? s.original : undefined);
+	const original = $derived(
+		classic || app.settings.symbols === 'original' ? s.original : undefined
+	);
 	const cell = (n: number, column: number, row: number) =>
 		`background-image: url(${sheet(n)}); background-position: ${-column * 32}px ${-row * 32}px`;
 	const overlay = $derived(s.overlay.charCodeAt(0) - 33);
 </script>
 
-{#if original}
+{#if classic && !original}
+	<!-- The few trademarks have no drawing here. -->
+	<span></span>
+{:else if original}
 	<span class="original" role="img" aria-label={s.name}>
 		<i style={cell(original.sheet, original.column, original.row)}></i>
 		{#if s.overlay}

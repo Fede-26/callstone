@@ -8,10 +8,9 @@ describe('settings', () => {
 		expect(valid(name, setting.default)).toBe(true);
 		expect(en).toHaveProperty([`settings.${name}`]);
 		expect(en).toHaveProperty([`settings.${name}.hint`]);
-		// Distances have a unit instead of a text, and symbols have their own names.
+		// Distances have a unit instead of a text.
 		if (setting.type === 'choice' && name !== 'radius') {
 			for (const option of setting.options) {
-				if (name === 'beaconSymbol' && option !== 'auto') continue;
 				expect(en).toHaveProperty([`settings.${name}.${option}`]);
 			}
 		}
@@ -44,6 +43,10 @@ describe('settings', () => {
 		for (const bad of ['n0call', 'N0', 'N0CALL-', 'N0CALL-123', 'N0CALL pass 1']) {
 			expect(valid('callsign', bad), bad).toBe(false);
 		}
+		for (const good of ['auto', '/>', '\\n', 'D&', '7#'])
+			expect(valid('beaconSymbol', good), good).toBe(true);
+		for (const bad of ['', '/', 'a>', '/|', '/~', '/ ', '/>>'])
+			expect(valid('beaconSymbol', bad), bad).toBe(false);
 		expect(valid('filter', 'r/1/2/3\r\nx')).toBe(false);
 	});
 });

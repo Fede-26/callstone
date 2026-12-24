@@ -10,8 +10,10 @@
 	import Icon from '#lib/Icon.svelte';
 	import { t, type Key } from '#lib/i18n.ts';
 	import { areaView, cell, createMap, type View } from '#lib/map.ts';
+	import Mark from '#lib/Mark.svelte';
 	import Select from '#lib/Select.svelte';
 	import { modes, type Mode } from '#lib/settings.ts';
+	import { describe } from '#lib/symbols.ts';
 
 	const saved = $derived(app.settings.beacon);
 	const missing = $derived(app.missing);
@@ -223,7 +225,22 @@
 
 	<section class="part">
 		<h2>{t('beacon.look')}</h2>
-		<Field name="beaconSymbol" />
+		<a class="item" href={resolve('/symbol')}>
+			{#if app.settings.beaconSymbol === 'auto'}
+				<Icon name="mood-smile" />
+			{:else}
+				<Mark symbol={app.settings.beaconSymbol} />
+			{/if}
+			<span>
+				{t('settings.beaconSymbol')}
+				<small>
+					{app.settings.beaconSymbol === 'auto'
+						? t('settings.beaconSymbol.hint')
+						: describe(app.settings.beaconSymbol).name}
+				</small>
+			</span>
+			<Icon name="chevron-right" />
+		</a>
 		<Field name="beaconComment" />
 	</section>
 {/if}

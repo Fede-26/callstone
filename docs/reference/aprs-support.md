@@ -26,6 +26,7 @@ The base is the [APRS Protocol Reference 1.0.1](https://hamwaves.com/prs/doc/200
 | Destination | `APZCST`, from the experimental range of the [device list](https://github.com/aprsorg/aprs-deviceid) |
 | Path        | `TCPIP*` on APRS-IS. On the radio the one in the settings, `WIDE1-1,WIDE2-1` at first                |
 | Position    | Plain, with up to three hidden digits. Course and speed only when exact and moving                   |
+| Symbol      | Any one, with a letter or a digit on those of the alternate table. Automatic follows the mode        |
 | Message     | Up to 67 bytes of UTF-8, with a number of five digits                                                |
 | Ack         | For each numbered message to the callsign of the user                                                |
 

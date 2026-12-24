@@ -55,12 +55,13 @@ export const catalogue = {
 		required: true
 	},
 	transmit: { icon: 'send', page: 'station', type: 'toggle', default: true },
+	/** A table, or a letter or digit over the alternate table, and a code. It has a page of its own. */
 	beaconSymbol: {
 		icon: 'mood-smile',
 		page: 'beacon',
-		type: 'choice',
+		type: 'text',
 		default: 'auto',
-		options: ['auto', '/[', '/b', '/<', '/>', '/v', '/k', '/R', '/Y', '/s', '/-', '/y']
+		pattern: /^(auto|[/\\A-Z0-9][!-{}])$/
 	},
 	/** Other apps cut longer ones, and the two excluded characters have a meaning in APRS. */
 	beaconComment: {
