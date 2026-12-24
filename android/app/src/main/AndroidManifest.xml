@@ -45,6 +45,9 @@
         </provider>
     </application>
 
+    <!-- For a TNC on USB. The app also installs on phones without it. -->
+    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />

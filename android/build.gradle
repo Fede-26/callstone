@@ -21,6 +21,11 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        // Only for the USB serial driver, which is not on Maven Central.
+        maven {
+            url 'https://jitpack.io'
+            content { includeGroup 'com.github.mik3y' }
+        }
     }
 }
 

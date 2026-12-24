@@ -47,7 +47,12 @@ retries by itself: `AprsIs.kt` or `Tnc.kt`. What arrives from both ends up in th
 Messages and positions leave on every line that may transmit. An acknowledgement goes back the way its message came, or on the other line if
 that one only receives. The radio transmits only after the user turns it on in the settings.
 
-`Tnc.kt` speaks KISS over TCP. A quiet channel is normal, so silence does not close the connection.
+`Tnc.kt` speaks KISS through a `Port`, which carries the bytes: `Tcp` in `Port.kt`, or `Usb.kt` in the app, because USB needs Android. A quiet
+channel is normal, so silence does not close the connection.
+
+`Usb.kt` uses [usb-serial-for-android](https://github.com/mik3y/usb-serial-for-android). It raises DTR, which some TNCs wait for, and leaves
+RTS low, because on many cables RTS keys the radio. It skips the AIOC, where DTR alone would transmit. While the port is open the processor
+stays awake, to receive with the screen off.
 
 A station has the time when the radio heard it. A packet from the Internet that a gateway repeats on the radio does not count.
 

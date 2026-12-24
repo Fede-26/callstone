@@ -8,6 +8,7 @@ import top.zotti.callstone.engine.Engine
 import top.zotti.callstone.engine.Fix
 import top.zotti.callstone.engine.Message
 import top.zotti.callstone.engine.connection.AprsIs
+import top.zotti.callstone.engine.connection.Tcp
 import top.zotti.callstone.engine.connection.Tnc
 import java.util.Locale
 
@@ -20,6 +21,7 @@ class Radio private constructor(context: Context) {
 
     val passcode = Passcode(preferences)
     val notifier = Notifier(context)
+    val usb = Usb(context)
 
     val version: String = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "0"
     val engine = Engine(store.load(), store.loadMessages(), onMessages = ::messagesChanged).also {
@@ -44,6 +46,9 @@ class Radio private constructor(context: Context) {
 
     val active get() = listening || listeningTnc
 
+    /** Whether the TNC is on USB instead of the network. */
+    val tncOnUsb get() = settings.optString("tncLink") == "usb"
+
     /** Null if the user does not want the radio, or if the settings are not complete. */
     fun tnc(): Tnc.Settings? {
         val s = settings
@@ -51,8 +56,7 @@ class Radio private constructor(context: Context) {
         return try {
             Tnc.Settings(
                 callsign = s.optString("callsign"),
-                host = s.optString("tncHost"),
-                port = s.optInt("tncPort", 8001),
+                way = if (tncOnUsb) Usb.Way(usb, s.optInt("tncBaud", 115200)) else Tcp(s.optString("tncHost"), s.optInt("tncPort", 8001)),
                 // Off until the user turns it on: it needs a licence, and the channel is shared.
                 transmit = s.optBoolean("tncTransmit", false),
                 path = s.optString("tncPath").split(',').filter(String::isNotEmpty),

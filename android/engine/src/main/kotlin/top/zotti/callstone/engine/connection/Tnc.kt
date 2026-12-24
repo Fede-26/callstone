@@ -4,12 +4,10 @@ import top.zotti.callstone.engine.protocol.Ax25
 import top.zotti.callstone.engine.protocol.Kiss
 import top.zotti.callstone.engine.protocol.Packet
 import java.io.IOException
-import java.net.InetSocketAddress
-import java.net.Socket
 import kotlin.concurrent.thread
 
 /**
- * The radio, through a TNC that speaks KISS over TCP, such as Direwolf.
+ * The radio, through a TNC that speaks KISS. A [Port] carries the bytes.
  *
  * [onState], [onPacket] and [log] run on the thread of the connection.
  */
@@ -23,20 +21,17 @@ class Tnc(
     /** With [transmit] off the radio only receives. [path] lists the digipeaters to ask for, such as WIDE1-1. */
     data class Settings(
         val callsign: String,
-        val host: String,
-        val port: Int = 8001,
+        val way: Port.Way,
         val transmit: Boolean = false,
         val path: List<String> = emptyList(),
     ) {
         init {
             require(callsign.isNotBlank()) { "Callsign" }
-            require(host.isNotBlank()) { "Host" }
-            require(port in 1..65535) { "Port" }
         }
     }
 
     /** Milliseconds. */
-    data class Timing(val connect: Int = 8_000, val firstRetry: Long = 2_000, val longestRetry: Long = 60_000)
+    data class Timing(val firstRetry: Long = 2_000, val longestRetry: Long = 60_000)
 
     override val callsign get() = settings.callsign
     override val path get() = settings.path
@@ -47,10 +42,10 @@ class Tnc(
 
     private val lock = Object()
     private var closed = false
-    private var attempt: Socket? = null
+    private var attempt: Port? = null
 
     /** Null until it is connected. */
-    private var socket: Socket? = null
+    private var port: Port? = null
 
     init {
         thread(name = "tnc", isDaemon = true) { run() }
@@ -62,17 +57,17 @@ class Tnc(
             lock.notifyAll()
             attempt
         }
-        // Closing the socket is what ends a blocked read.
-        open?.closeQuietly()
+        // Closing the port is what ends a blocked read.
+        open?.close()
     }
 
     override fun send(packet: Packet): Boolean {
         if (!transmits) return false
-        val open = synchronized(lock) { socket } ?: return false
+        val open = synchronized(lock) { port } ?: return false
         val frame = Ax25.encode(packet) ?: return false
         return try {
             // One write for the whole frame, so two threads cannot mix theirs.
-            open.getOutputStream().write(Kiss.encode(frame))
+            open.write(Kiss.encode(frame))
             true
         } catch (_: IOException) {
             false
@@ -85,29 +80,26 @@ class Tnc(
             onState(Link.State.Connecting)
             var reason = Link.Reason.UNREACHABLE
             try {
-                Socket().use { socket ->
-                    // Registered before it connects, so that close() can interrupt the attempt.
+                settings.way.port().use { port ->
+                    // Registered before it opens, so that close() can interrupt the attempt.
                     val going = synchronized(lock) {
-                        if (!closed) attempt = socket
+                        if (!closed) attempt = port
                         !closed
                     }
                     if (!going) return@use
                     log("Connecting to the TNC")
-                    socket.connect(InetSocketAddress(settings.host, settings.port), timing.connect)
-                    socket.tcpNoDelay = true
-                    // A quiet channel is normal, so silence does not mean a dead connection. The system checks it.
-                    socket.keepAlive = true
-                    synchronized(lock) { this.socket = socket }
+                    port.open()
+                    synchronized(lock) { this.port = port }
                     reason = Link.Reason.LOST
                     wait = timing.firstRetry
-                    onState(Link.State.Connected("${settings.host}:${settings.port}", transmits))
-                    receive(socket)
+                    onState(Link.State.Connected(port.name, transmits))
+                    receive(port)
                 }
                 if (!isClosed()) log("The TNC closed the connection")
             } catch (e: IOException) {
                 if (!isClosed()) log("TNC: $e")
             }
-            synchronized(lock) { socket = null }
+            synchronized(lock) { port = null }
             if (!isClosed()) {
                 pause(wait, reason)
                 wait = minOf(wait * 2, timing.longestRetry)
@@ -116,12 +108,11 @@ class Tnc(
         onState(Link.State.Closed)
     }
 
-    private fun receive(socket: Socket) {
-        val input = socket.getInputStream()
+    private fun receive(port: Port) {
         val decoder = Kiss.Decoder()
         val buffer = ByteArray(1024)
         while (true) {
-            val size = input.read(buffer)
+            val size = port.read(buffer)
             if (size < 0) return
             decoder.feed(buffer.copyOf(size)).mapNotNull(Ax25::decode).forEach(onPacket)
         }
@@ -140,10 +131,4 @@ class Tnc(
     }
 
     private fun isClosed() = synchronized(lock) { closed }
-
-    private fun Socket.closeQuietly() = try {
-        close()
-    } catch (_: IOException) {
-        // It was closing already.
-    }
 }

@@ -133,6 +133,7 @@ class EnginePlugin : Plugin() {
     private fun startListening(call: PluginCall) {
         want(call, true)
         RadioService.start(context)
+        if (call.getString("line") == "tnc" && radio.tncOnUsb) radio.usb.ask()
         call.resolve()
     }
 
@@ -181,7 +182,9 @@ class EnginePlugin : Plugin() {
     @PluginMethod
     fun reconnect(call: PluginCall) {
         val engine = radio.engine
-        (if (call.getString("line") == "tnc") engine.tnc else engine.internet).reconnect()
+        val tnc = call.getString("line") == "tnc"
+        // After the answer the service connects.
+        if (!tnc || !radio.tncOnUsb || !radio.usb.ask()) (if (tnc) engine.tnc else engine.internet).reconnect()
         call.resolve()
     }
 

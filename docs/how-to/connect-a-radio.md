@@ -1,6 +1,10 @@
 # Connect a radio
 
-Callstone reaches the radio through a TNC that speaks KISS over TCP. This guide uses [Direwolf](https://github.com/wb2osz/direwolf), which
+Callstone reaches the radio through a TNC that speaks KISS, over TCP or USB.
+
+## Over TCP
+
+This part uses [Direwolf](https://github.com/wb2osz/direwolf), which
 turns a computer with a sound card into a TNC.
 
 1. Connect the radio to the sound card of the computer, and tune it to the APRS frequency of your country.
@@ -12,11 +16,27 @@ turns a computer with a sound card into a TNC.
    ```
 
 3. Connect the phone to the same network as the computer.
-4. In Callstone open **Connections**. Under **Radio**, enter the address of the computer as **TNC address**. A port other than 8001 goes in the
+4. In Callstone open **Connections**. Under **Radio**, leave **TNC connection** on **Network** and enter the address of the computer as **TNC address**. A port other than 8001 goes in the
    settings, under **Radio**.
 5. Turn on **Receive**. The stations that the radio hears appear on the map and in the list.
 
-To send too, set up the push-to-talk of the radio in Direwolf, then turn on **Transmission** under **Radio**. Your callsign needs no SSID, or
-one from 0 to 15. The digipeaters to ask for are in the settings, under **Radio**, **Advanced**.
-
 KISS over TCP has no password: whoever reaches the port can use your radio. Keep it on a network that you trust.
+
+## Over USB
+
+This connection is experimental. It is made for TNCs that look like a serial port, with a USB port of their own or with an FTDI, CP210x, CH34x or
+Prolific chip. The phone must support USB host, also called OTG.
+
+1. Set the TNC to KISS mode. With [pico_tnc](https://github.com/pfiliberti/pico_tnc), switch 1 on and switches 2 and 3 off.
+2. Connect the TNC to the phone with an OTG adapter.
+3. In Callstone open **Connections**. Under **Radio**, set **TNC connection** to **USB**.
+4. Turn on **Receive** and allow Callstone to use the device. Android asks again each time you plug the cable in.
+
+If the TNC has a serial port of its own behind the USB chip, set its speed in the settings, under **Radio**, **Advanced**, **USB speed**.
+
+An AIOC is a sound card, not a TNC, so Callstone ignores it.
+
+## Transmit
+
+Set up the push-to-talk of the radio in Direwolf or on the TNC, then turn on **Transmission** under **Radio**. Your callsign needs no SSID, or
+one from 0 to 15. The digipeaters to ask for are in the settings, under **Radio**, **Advanced**.

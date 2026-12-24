@@ -121,7 +121,11 @@ export const simulated: Engine = {
 	listen: async ({ line, on }) => {
 		const other =
 			line === 'tnc'
-				? { server: `${saved().tncHost}:${saved().tncPort ?? 8001}`, verified: saved().tncTransmit }
+				? {
+						server:
+							saved().tncLink === 'usb' ? 'Pico' : `${saved().tncHost}:${saved().tncPort ?? 8001}`,
+						verified: saved().tncTransmit
+					}
 				: { server: 'T2TEST', verified: passcode };
 		lines[line] = on
 			? { state: 'connected', since: Date.now(), ...other }

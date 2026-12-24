@@ -95,6 +95,13 @@ export const catalogue = {
 		default: '',
 		pattern: /^[\x20-\x7e]{0,200}$/
 	},
+	tncLink: {
+		icon: 'antenna',
+		page: 'tnc',
+		type: 'choice',
+		default: 'tcp',
+		options: ['tcp', 'usb']
+	},
 	tncHost: {
 		icon: 'server',
 		page: 'tnc',
@@ -103,6 +110,16 @@ export const catalogue = {
 		pattern: /^[A-Za-z0-9.:-]*$/
 	},
 	tncPort: { icon: 'plug', page: 'tnc', type: 'number', default: 8001, min: 1, max: 65535 },
+	/** Only a TNC with a real serial port behind its USB chip needs it. */
+	tncBaud: {
+		icon: 'plug',
+		page: 'tnc',
+		advanced: true,
+		type: 'number',
+		default: 115200,
+		min: 1200,
+		max: 921600
+	},
 	/** Off: a radio needs a licence, and its channel is shared. */
 	tncTransmit: { icon: 'send', page: 'tnc', type: 'toggle', default: false },
 	/** Up to 8 digipeaters, as many as a frame can hold. */

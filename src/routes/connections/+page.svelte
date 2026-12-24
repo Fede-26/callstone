@@ -132,7 +132,8 @@
 
 <section class="part">
 	<h2>{t('connections.tnc')}</h2>
-	{#if s.tncHost}
+	<Field name="tncLink" />
+	{#if app.hasTnc}
 		<label class="item">
 			<Icon name="antenna" />
 			<span>
@@ -141,7 +142,13 @@
 					{#if r.state === 'connected'}
 						{t('connections.connected', { server: r.server, age: age(r.since) })}
 					{:else if r.state === 'waiting'}
-						{t(r.reason === 'lost' ? 'connections.lost' : 'connections.tnc.unreachable')}
+						{t(
+							r.reason === 'lost'
+								? 'connections.lost'
+								: s.tncLink === 'usb'
+									? 'connections.usb.unreachable'
+									: 'connections.tnc.unreachable'
+						)}
 					{:else}
 						{t(`connections.${r.state}`)}
 					{/if}
@@ -161,8 +168,6 @@
 				{t('connections.retry')}
 			</button>
 		{/if}
-	{/if}
-	{#if s.tncHost}
 		<label class="item">
 			<Icon name="send" />
 			<span>

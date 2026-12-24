@@ -8,6 +8,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 import top.zotti.callstone.engine.connection.AprsIs
 import top.zotti.callstone.engine.connection.Link
+import top.zotti.callstone.engine.connection.Tcp
 import top.zotti.callstone.engine.connection.Tnc
 import top.zotti.callstone.engine.protocol.Ax25
 import top.zotti.callstone.engine.protocol.Kiss
@@ -130,7 +131,7 @@ class EngineTest {
     private val radio = ServerSocket(0, 5, InetAddress.getLoopbackAddress()).apply { soTimeout = 5000 }
 
     private fun tnc(transmit: Boolean, callsign: String = "N0CALL") =
-        Tnc.Settings(callsign, radio.inetAddress.hostAddress, radio.localPort, transmit, listOf("WIDE1-1"))
+        Tnc.Settings(callsign, Tcp(radio.inetAddress.hostAddress, radio.localPort), transmit, listOf("WIDE1-1"))
 
     private fun Socket.sendFrame(line: String) =
         getOutputStream().write(Kiss.encode(Ax25.encode(Packet.parseTnc2(line.toByteArray())!!)!!))
