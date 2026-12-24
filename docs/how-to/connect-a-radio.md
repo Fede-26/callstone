@@ -24,10 +24,10 @@ KISS over TCP has no password: whoever reaches the port can use your radio. Keep
 
 ## Over USB
 
-This connection is experimental. It is made for TNCs that look like a serial port, with a USB port of their own or with an FTDI, CP210x, CH34x or
+It is made for TNCs that look like a serial port, with a USB port of their own or with an FTDI, CP210x, CH34x or
 Prolific chip. The phone must support USB host, also called OTG.
 
-1. Set the TNC to KISS mode. With [pico_tnc](https://github.com/pfiliberti/pico_tnc), switch 1 on and switches 2 and 3 off.
+1. Set the TNC to KISS mode. With [pico_tnc](https://github.com/Fede-26/pico_tnc), connect GPIO 16 to GND. [esp32c3-tnc](https://github.com/Fede-26/esp32c3-tnc) needs nothing.
 2. Connect the TNC to the phone with an OTG adapter.
 3. In Callstone open **Connections**. Under **Radio**, set **Radio connection** to **USB**.
 4. Turn on **Receive** and allow Callstone to use the device. Android asks again each time you plug the cable in.
