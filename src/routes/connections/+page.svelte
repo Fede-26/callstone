@@ -138,6 +138,7 @@
 		<Field name="tncPtt" />
 		{#if s.tncPtt === 'vox'}<p class="soft">{t('connections.vox')}</p>{/if}
 	{/if}
+	{#if s.tncLink === 'ble'}<p class="soft">{t('connections.ble')}</p>{/if}
 	{#if s.tncLink === 'mic'}<p class="soft">{t('connections.mic')}</p>{/if}
 	{#if app.hasTnc}
 		<label class="item">

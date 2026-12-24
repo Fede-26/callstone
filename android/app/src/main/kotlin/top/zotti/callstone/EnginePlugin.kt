@@ -29,6 +29,8 @@ import top.zotti.callstone.engine.Fix
         Permission(strings = [Manifest.permission.POST_NOTIFICATIONS], alias = "notifications"),
         Permission(strings = [Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION], alias = "location"),
         Permission(strings = [Manifest.permission.RECORD_AUDIO], alias = "microphone"),
+        // Only from Android 12. Before it, "location" takes its place.
+        Permission(strings = [Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT], alias = "bluetooth"),
     ],
 )
 class EnginePlugin : Plugin() {
@@ -132,14 +134,22 @@ class EnginePlugin : Plugin() {
     /** Callstone listens also without the permission: Android then hides the notification. */
     @PermissionCallback
     private fun startListening(call: PluginCall) {
-        if (needsMicrophone(call)) requestPermissionForAlias("microphone", call, "begin") else begin(call)
+        val missing = missing(call)
+        if (missing != null) requestPermissionForAlias(missing, call, "begin") else begin(call)
     }
 
-    /** Android treats any sound that comes in as a microphone. */
-    private fun needsMicrophone(call: PluginCall) =
-        call.getString("line") == "tnc" && radio.audio && getPermissionState("microphone") != PermissionState.GRANTED
+    /** The permission to ask for before the radio works. Android treats any sound that comes in as a microphone. */
+    private fun missing(call: PluginCall): String? {
+        val needed = when {
+            call.getString("line") != "tnc" -> null
+            radio.audio -> "microphone"
+            radio.bluetooth -> if (Build.VERSION.SDK_INT >= 31) "bluetooth" else "location"
+            else -> null
+        }
+        return needed?.takeIf { getPermissionState(it) != PermissionState.GRANTED }
+    }
 
-    /** Without the microphone too: the interface then explains why nothing arrives. */
+    /** Without the permission too: the interface then explains why nothing arrives. */
     @PermissionCallback
     private fun begin(call: PluginCall) {
         want(call, true)
@@ -192,7 +202,8 @@ class EnginePlugin : Plugin() {
 
     @PluginMethod
     fun reconnect(call: PluginCall) {
-        if (needsMicrophone(call)) requestPermissionForAlias("microphone", call, "reconnectNow") else reconnectNow(call)
+        val missing = missing(call)
+        if (missing != null) requestPermissionForAlias(missing, call, "reconnectNow") else reconnectNow(call)
     }
 
     @PermissionCallback

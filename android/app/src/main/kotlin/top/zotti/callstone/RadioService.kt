@@ -6,6 +6,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.bluetooth.BluetoothAdapter
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -48,7 +49,7 @@ class RadioService : Service() {
             val moved = this@RadioService.network.let { it != null && it != network }
             this@RadioService.network = network
             radio.engine.log.add(if (moved) "The phone moved to network $network" else "Network $network")
-            // A cable does not depend on the network.
+            // A cable and Bluetooth do not depend on the network.
             for (line in listOfNotNull(radio.engine.internet, radio.engine.tnc.takeUnless { radio.wired })) {
                 if (moved || line.state is Link.State.Waiting) line.reconnect()
             }
@@ -57,11 +58,14 @@ class RadioService : Service() {
         override fun onLost(network: Network) = radio.engine.log.add("Network $network lost")
     }
 
-    /** The user plugged something in, or answered the question of [Radio.askUsb]. */
+    /** The user plugged something in, answered the question of [Radio.askUsb], or turned Bluetooth on. */
     private val cables = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val tnc = radio.engine.tnc
             if (!radio.wired || tnc.state == null) return
+            if (intent.action == BluetoothAdapter.ACTION_STATE_CHANGED &&
+                intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, 0) != BluetoothAdapter.STATE_ON
+            ) return
             if (intent.action == UsbManager.ACTION_USB_DEVICE_ATTACHED && radio.askUsb()) return
             if (tnc.state is Link.State.Waiting) tnc.reconnect()
         }
@@ -111,7 +115,10 @@ class RadioService : Service() {
         worker.scheduleWithFixedDelay({ radio.save() }, SAVE_SECONDS, SAVE_SECONDS, TimeUnit.SECONDS)
         worker.scheduleWithFixedDelay({ radio.engine.transmit() }, SEND_SECONDS, SEND_SECONDS, TimeUnit.SECONDS)
         getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(networks)
-        val plugged = IntentFilter(UsbManager.ACTION_USB_DEVICE_ATTACHED).apply { addAction(Usb.ANSWER) }
+        val plugged = IntentFilter(UsbManager.ACTION_USB_DEVICE_ATTACHED).apply {
+            addAction(Usb.ANSWER)
+            addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
+        }
         ContextCompat.registerReceiver(this, cables, plugged, ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 

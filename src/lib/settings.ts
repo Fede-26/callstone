@@ -9,7 +9,7 @@ import type icons from './icons.json';
  * those that start with tnc: see Radio.kt.
  */
 type Page = 'beacon' | 'station' | 'connection' | 'tnc' | 'map' | 'appearance' | 'general' | 'data';
-type TncLink = 'tcp' | 'usb' | 'audio' | 'mic';
+type TncLink = 'tcp' | 'usb' | 'ble' | 'audio' | 'mic';
 /** Only the TNC connections in [links] use it, or all of them. */
 type Common = {
 	icon: keyof typeof icons;
@@ -107,7 +107,7 @@ export const catalogue = {
 		page: 'tnc',
 		type: 'choice',
 		default: 'tcp',
-		options: ['tcp', 'usb', 'audio', 'mic']
+		options: ['tcp', 'usb', 'ble', 'audio', 'mic']
 	},
 	tncHost: {
 		icon: 'server',
@@ -178,7 +178,7 @@ export const catalogue = {
 	tncTransmit: {
 		icon: 'send',
 		page: 'tnc',
-		links: ['tcp', 'usb', 'audio'],
+		links: ['tcp', 'usb', 'ble', 'audio'],
 		type: 'toggle',
 		default: false
 	},
@@ -186,7 +186,7 @@ export const catalogue = {
 	tncPath: {
 		icon: 'antenna',
 		page: 'tnc',
-		links: ['tcp', 'usb', 'audio'],
+		links: ['tcp', 'usb', 'ble', 'audio'],
 		advanced: true,
 		type: 'text',
 		default: 'WIDE1-1,WIDE2-1',

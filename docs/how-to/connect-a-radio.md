@@ -1,6 +1,6 @@
 # Connect a radio
 
-Callstone reaches the radio through a TNC that speaks KISS, over TCP or USB, or with an audio cable and the modem in the app.
+Callstone reaches the radio through a TNC that speaks KISS, over TCP, USB or Bluetooth, or with an audio cable and the modem in the app.
 
 ## Over TCP
 
@@ -35,6 +35,21 @@ Prolific chip. The phone must support USB host, also called OTG.
 If the TNC has a serial port of its own behind the USB chip, set its speed in the settings, under **Radio**, **Advanced**, **USB speed**.
 
 An AIOC is a sound card, not a TNC. Use it as in the next part.
+
+## Over Bluetooth
+
+This connection is experimental. It is made for Bluetooth Low Energy TNCs with the
+[KISS profile](https://github.com/hessu/aprs-specs/blob/master/BLE-KISS-API.md) that several TNCs and apps share. TNCs with classic Bluetooth do
+not work.
+
+1. Turn on the TNC, and Bluetooth on the phone.
+2. In Callstone open **Connections**. Under **Radio**, set **Radio connection** to **Bluetooth**.
+3. Turn on **Receive** and allow Callstone to find nearby devices. Before Android 12, allow the exact position instead and turn on the location
+   of the phone: Android needs both to search. Callstone does not read the position for this.
+4. If Android asks for a code, enter the one on the display of the TNC. It asks only the first time.
+
+Callstone takes a TNC that you have paired, or else the one with the strongest signal. It connects again when the TNC comes back near. Most TNCs
+accept one phone at a time.
 
 ## With an audio cable
 

@@ -22,6 +22,7 @@ class Radio private constructor(private val context: Context) {
     val passcode = Passcode(preferences)
     val notifier = Notifier(context)
     val usb = Usb(context)
+    private val ble = Ble(context)
 
     val version: String = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "0"
     val engine = Engine(store.load(), store.loadMessages(), onMessages = ::messagesChanged).also {
@@ -47,7 +48,9 @@ class Radio private constructor(private val context: Context) {
     val active get() = listening || listeningTnc
 
     /** Whether the radio is near the phone instead of on the network. */
-    val wired get() = settings.optString("tncLink") in listOf("usb", "audio", "mic")
+    val wired get() = settings.optString("tncLink") in listOf("usb", "ble", "audio", "mic")
+
+    val bluetooth get() = settings.optString("tncLink") == "ble"
 
     /** Whether the modem is the one in the phone. */
     val audio get() = settings.optString("tncLink") in listOf("audio", "mic")
@@ -68,7 +71,7 @@ class Radio private constructor(private val context: Context) {
     private val onLevel = { percent: Int -> level = percent }
 
     /** Asks for the USB permission that the radio needs. False if there is nothing to ask. */
-    fun askUsb() = wired && (!audio || line != null) && usb.ask(keys = audio)
+    fun askUsb() = wired && !bluetooth && (!audio || line != null) && usb.ask(keys = audio)
 
     /** Null if the user does not want the radio, or if the settings are not complete. */
     fun tnc(): Tnc.Settings? {
@@ -87,6 +90,7 @@ class Radio private constructor(private val context: Context) {
                         level = s.optInt("tncLevel", 50),
                         onLevel = onLevel,
                     )
+                    bluetooth -> Ble.Way(ble)
                     wired -> Usb.Way(usb, s.optInt("tncBaud", 115200))
                     else -> Tcp(s.optString("tncHost"), s.optInt("tncPort", 8001))
                 },

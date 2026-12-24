@@ -47,12 +47,16 @@ retries by itself: `AprsIs.kt` or `Tnc.kt`. What arrives from both ends up in th
 Messages and positions leave on every line that may transmit. An acknowledgement goes back the way its message came, or on the other line if
 that one only receives. The radio transmits only after the user turns it on in the settings.
 
-`Tnc.kt` speaks KISS through a `Port`, which carries the bytes: `Tcp` in `Port.kt`, or `Usb.kt` in the app, because USB needs Android. A quiet
+`Tnc.kt` speaks KISS through a `Port`, which carries the bytes: `Tcp` in `Port.kt`, or `Usb.kt` and `Ble.kt` in the app, because they need Android. A quiet
 channel is normal, so silence does not close the connection.
 
 `Usb.kt` uses [usb-serial-for-android](https://github.com/mik3y/usb-serial-for-android). It raises DTR, which some TNCs wait for, and leaves
 RTS low, because on many cables RTS keys the radio. It skips the AIOC, where DTR alone would transmit. While the port is open the processor
 stays awake, to receive with the screen off.
+
+`Ble.kt` searches for the KISS service each time it connects, so there is no list of devices to choose from. Android answers each Bluetooth
+request with a callback, and `Ble.kt` waits for it, because a `Port` works in steps. A frame leaves in parts as large as the TNC allows, and each
+part waits for its confirmation. The processor sleeps between two packets: Bluetooth wakes it up.
 
 `SoundTnc.kt` is a TNC inside the phone, and it is a `Port` as well, so the rest of the engine sees no difference. `Afsk.kt` turns frames into
 Bell 202 tones and back at any sample rate from 8000 Hz, without converting the sound first. Eight slicers read the same sound, each with

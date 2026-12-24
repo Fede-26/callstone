@@ -16,13 +16,13 @@ The stations in the pictures are invented.
 - Shows the stations around you on a map and in a list, with distance, last packet and radio frequency.
 - Exchanges messages and repeats them until the acknowledgement arrives.
 - Sends your position, fixed or from the GPS, with the precision you choose. It works with the screen off too.
-- Uses APRS-IS over the Internet, a radio through a [KISS TNC over TCP or USB, an audio cable or the microphone of the phone](docs/how-to/connect-a-radio.md), or both together.
+- Uses APRS-IS over the Internet, a radio through a [KISS TNC over TCP, USB or Bluetooth, an audio cable or the microphone of the phone](docs/how-to/connect-a-radio.md), or both together.
 - Keeps settings, messages and history on the phone. It talks directly to the APRS-IS server, the TNC and the map provider.
 - Speaks English and Italian.
 
 ## Status
 
-Early development. TNCs over Bluetooth come next. The radio connection has been tested with Direwolf over TCP, not on the air yet. USB, audio cables and the microphone are experimental: nobody has tried them with a radio.
+Early development. The radio connection has been tested with Direwolf over TCP, not on the air yet. USB, Bluetooth, audio cables and the microphone are experimental: nobody has tried them with a radio.
 
 ## Install
 
