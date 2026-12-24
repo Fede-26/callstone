@@ -5,17 +5,18 @@ import type icons from './icons.json';
  *
  * To add one: a line here, and its texts in src/locales, as settings.<name> and settings.<name>.hint, plus
  * settings.<name>.<option> for each option. The radio engine reads callsign, transmit, beacon,
- * beaconSymbol, beaconComment, server, port, filter, radius, keepDays and
+ * beaconSymbol, beaconComment, beaconMicE, server, port, filter, radius, keepDays and
  * those that start with tnc: see Radio.kt.
  */
 type Page = 'beacon' | 'station' | 'connection' | 'tnc' | 'map' | 'appearance' | 'general' | 'data';
 type TncLink = 'tcp' | 'usb' | 'ble' | 'audio' | 'mic';
-/** Only the TNC connections in [links] use it, or all of them. */
+/** Only the TNC connections in [links] use it, or all of them. With [sending] it matters only if the radio transmits. */
 type Common = {
 	icon: keyof typeof icons;
 	page: Page;
 	advanced?: true;
 	links?: TncLink[];
+	sending?: true;
 };
 export type Choice = Common & {
 	type: 'choice';
@@ -71,6 +72,8 @@ export const catalogue = {
 		default: '',
 		pattern: /^[^|~\p{Cc}]{0,43}$/u
 	},
+	/** The short format of many radios. It has no room for the name of the app. */
+	beaconMicE: { icon: 'send', page: 'beacon', type: 'toggle', default: false },
 	radius: {
 		icon: 'radar',
 		page: 'connection',
@@ -149,6 +152,7 @@ export const catalogue = {
 		icon: 'radar',
 		page: 'tnc',
 		links: ['audio'],
+		sending: true,
 		type: 'number',
 		default: 50,
 		min: 1,
@@ -159,10 +163,21 @@ export const catalogue = {
 		icon: 'clock',
 		page: 'tnc',
 		links: ['audio'],
+		sending: true,
 		type: 'number',
 		default: 300,
 		min: 100,
 		max: 2000
+	},
+	/** How many check bytes to send. The modem of the phone receives them in any case. */
+	tncFx25: {
+		icon: 'checks',
+		page: 'tnc',
+		links: ['audio'],
+		sending: true,
+		type: 'choice',
+		default: 0,
+		options: [0, 16, 32, 64]
 	},
 	/** Only a TNC with a real serial port behind its USB chip needs it. */
 	tncBaud: {
@@ -188,6 +203,16 @@ export const catalogue = {
 		icon: 'refresh',
 		page: 'tnc',
 		links: ['tcp', 'usb', 'ble', 'audio'],
+		sending: true,
+		type: 'toggle',
+		default: false
+	},
+	/** Off: the test can connect to APRS-IS, and some users never want that. */
+	tncTest: {
+		icon: 'radar',
+		page: 'tnc',
+		links: ['tcp', 'usb', 'ble', 'audio'],
+		sending: true,
 		type: 'toggle',
 		default: false
 	},
@@ -197,6 +222,7 @@ export const catalogue = {
 		icon: 'antenna',
 		page: 'tnc',
 		links: ['tcp', 'usb', 'ble', 'audio'],
+		sending: true,
 		advanced: true,
 		type: 'text',
 		default: 'WIDE1-1,WIDE2-1',

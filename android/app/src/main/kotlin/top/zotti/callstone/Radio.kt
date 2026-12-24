@@ -2,6 +2,7 @@ package top.zotti.callstone
 
 import android.content.Context
 import androidx.core.content.edit
+import org.json.JSONArray
 import org.json.JSONObject
 import top.zotti.callstone.engine.Beacon
 import top.zotti.callstone.engine.Engine
@@ -25,7 +26,7 @@ class Radio private constructor(private val context: Context) {
     private val ble = Ble(context)
 
     val version: String = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "0"
-    val engine = Engine(store.load(), store.loadMessages(), onMessages = ::messagesChanged).also {
+    val engine: Engine = Engine(store.load(), store.loadMessages(), loadPoints(), onMessages = ::messagesChanged, onPoints = ::savePoints).also {
         saved = it.stations.changes(0).revision
         savedMessages = it.messages.changes(0).revision
     }
@@ -88,6 +89,7 @@ class Radio private constructor(private val context: Context) {
                         phone = phone,
                         delay = s.optInt("tncDelay", 300),
                         level = s.optInt("tncLevel", 50),
+                        check = s.optInt("tncFx25", 0),
                         onLevel = onLevel,
                     )
                     bluetooth -> Ble.Way(ble)
@@ -112,12 +114,20 @@ class Radio private constructor(private val context: Context) {
             // The locale would write a comma in Italy.
             String.format(Locale.ROOT, "r/%.3f/%.3f/%d", s.getDouble("latitude"), s.getDouble("longitude"), s.optInt("radius", 100))
         }
+        // Without the passcode the server passes nothing on, so this is also the switch that stops every transmission to it.
+        // The second filter is for the packets of the user that a gateway brings back from the radio, wherever they are.
+        return aprsIs("$filter ${mine()}", if (s.optBoolean("transmit", true)) passcode.value else null)
+    }
+
+    private fun mine() = "b/${settings.optString("callsign")}"
+
+    private fun aprsIs(filter: String, passcode: Int?): AprsIs.Settings? {
+        val s = settings
         return try {
             AprsIs.Settings(
                 // Without one this throws: many servers refuse placeholders such as N0CALL.
                 callsign = s.optString("callsign"),
-                // Without it the server passes nothing on, so this is also the switch that stops every transmission to it.
-                passcode = if (s.optBoolean("transmit", true)) passcode.value else null,
+                passcode = passcode,
                 filter = filter,
                 version = version,
                 host = s.optString("server").ifBlank { "rotate.aprs2.net" },
@@ -126,6 +136,15 @@ class Radio private constructor(private val context: Context) {
         } catch (_: IllegalArgumentException) {
             null
         }
+    }
+
+    /** Whether the user allows the test of the gateways, which can connect to APRS-IS. */
+    val tests get() = settings.optBoolean("tncTest", false)
+
+    /** Asks whether a gateway hears the radio. */
+    fun test(): Boolean {
+        if (!tests) return false
+        return engine.test(aprsIs(mine(), null) ?: return false, ::feed)
     }
 
     /** Whether to repeat the packets of others on the radio. It transmits, so it needs that switch too. */
@@ -155,7 +174,10 @@ class Radio private constructor(private val context: Context) {
             Beacon.Mode.WALK -> "/["
             Beacon.Mode.CAR -> "/>"
         }
-        return Beacon(mode, hidden, symbol, settings.optString("beaconComment"), if (fixed) Fix(latitude, longitude, 0) else null)
+        return Beacon(
+            mode, hidden, symbol, settings.optString("beaconComment"), if (fixed) Fix(latitude, longitude, 0) else null,
+            micE = settings.optBoolean("beaconMicE", false),
+        )
     }
 
     @Synchronized
@@ -179,6 +201,14 @@ class Radio private constructor(private val context: Context) {
         store.saveMessages(changes.messages)
         savedMessages = changes.revision
     }
+
+    private fun loadPoints() = JSONArray(preferences.getString("points", null) ?: "[]").run {
+        List(length()) { pointFrom(getJSONObject(it)) }
+    }
+
+    /** Few and small, so they do not need the database. */
+    @Synchronized
+    private fun savePoints() = preferences.edit { putString("points", JSONArray(engine.points.all().map { it.toJson() }).toString()) }
 
     fun read(peer: String) {
         engine.messages.read(peer)

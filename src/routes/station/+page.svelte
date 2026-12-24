@@ -10,10 +10,12 @@
 	import { has, t } from '#lib/i18n.ts';
 	import Mark from '#lib/Mark.svelte';
 	import MiniMap from '#lib/MiniMap.svelte';
+	import PointRow from '#lib/PointRow.svelte';
 	import { describe } from '#lib/symbols.ts';
 
 	const name = $derived(page.url.searchParams.get('name') ?? '');
 	const station = $derived(app.stations.get(name));
+	const mine = $derived(app.points.get(name));
 	const position = $derived(station?.position);
 	const symbol = $derived(position && describe(position.symbol));
 	const hint = $derived(symbol && `${symbol.key}.hint`);
@@ -64,6 +66,17 @@
 		<a class="item" href="{resolve('/conversation')}?with={encodeURIComponent(name)}">
 			<Icon name="message" />
 			{t('station.write')}
+		</a>
+	{/if}
+	{#if mine}
+		<PointRow point={mine} />
+	{:else if station.sender && station.live}
+		<a class="item" href="{resolve('/point')}?name={encodeURIComponent(name)}">
+			<Icon name="flag" />
+			<span>
+				{t('points.take')}<small>{t('points.take.hint', { callsign: station.sender })}</small>
+			</span>
+			<Icon name="chevron-right" />
 		</a>
 	{/if}
 	{#if position}

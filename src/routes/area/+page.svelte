@@ -83,7 +83,7 @@
 	<div class="cross" aria-hidden="true"></div>
 	<section class="card">
 		<h2>{t('area.title')}</h2>
-		<p class="soft">{t('area.hint')}</p>
+		<p class="soft">{t(app.settings.filter ? 'area.filter' : 'area.hint')}</p>
 		<div class="row">
 			<label for="radius">
 				{t('settings.radius')}

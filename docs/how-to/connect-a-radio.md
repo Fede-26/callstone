@@ -89,6 +89,8 @@ If the start of the packets is lost, raise **Transmit delay** in the settings, u
 Set **Transmit level** and the media volume of the phone while another station listens: too much sound is the usual reason why nobody decodes
 you. **Sample rate** is automatic. Try another one if the sound card has problems with it.
 
+**Error correction (FX.25)** makes your packets survive more noise. It also makes them longer. Stations without FX.25 still read them.
+
 ## With the microphone of the phone
 
 Callstone can also hear the radio through the air, without a cable. It only receives. This connection is experimental.
@@ -104,6 +106,14 @@ Unplug headsets: Android could use their microphone. The sound stays in the phon
 
 In **Connections** open **Packets** and choose **Radio**. Each packet that the radio decodes appears there as it arrived, repeated ones
 too. Those that leave from Callstone are marked as sent.
+
+## Check whether a gateway hears you
+
+1. In **Connections**, under **Radio**, turn on **Transmission**, then **Gateway test**. It lets Callstone connect to APRS-IS for the test, even if APRS-IS is off.
+2. Press **Test**. The radio transmits a short text without your position, and Callstone looks for it on APRS-IS.
+3. Read the answer: the callsign of the gateway, or no answer after a minute.
+
+With no answer, try again from a higher place. During the test APRS-IS only receives.
 
 ## Transmit
 

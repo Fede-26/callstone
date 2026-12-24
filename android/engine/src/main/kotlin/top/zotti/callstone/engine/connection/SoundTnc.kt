@@ -12,7 +12,8 @@ import kotlin.random.Random
 /**
  * A TNC inside the phone: it hears and makes the tones of the radio. Outside it speaks KISS like the others.
  *
- * [delay] is how long the radio needs before the data, in milliseconds. [level] goes from 0 to 1.
+ * [delay] is how long the radio needs before the data, in milliseconds. [level] goes from 0 to 1. [check] is how many
+ * bytes of FX.25 to send with each frame, or 0: it receives them in any case.
  * Twice a second [onLevel] gets the peak of the sound that arrives, as a percentage of the loudest possible.
  */
 class SoundTnc(
@@ -21,6 +22,7 @@ class SoundTnc(
     private val delay: Int,
     private val level: Double,
     private val slot: Long = 100,
+    private val check: Int = 0,
     private val onLevel: (Int) -> Unit = {},
 ) : Port {
     /** What connects the phone to the radio. */
@@ -107,7 +109,7 @@ class SoundTnc(
             while (!closed) {
                 val frame = waiting.take()
                 if (!free()) continue
-                val samples = Afsk.modulate(frame, sound.rate, delay, level)
+                val samples = Afsk.modulate(frame, sound.rate, delay, level, check)
                 transmitting = true
                 try {
                     key.press(true)

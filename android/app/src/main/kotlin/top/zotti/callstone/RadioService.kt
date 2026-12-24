@@ -145,7 +145,10 @@ class RadioService : Service() {
         follow(beacon)
         radio.engine.repeats = radio.repeats
         radio.engine.gates = radio.gates
-        radio.engine.internet.listen(feed)
+        // Without its permission the test of the gateways stops at once, and so does the connection it uses.
+        if (!radio.tests && radio.engine.coverage.cancel()) radio.engine.internet.listen(null)
+        // At its end the test reads the settings again.
+        if (!radio.engine.coverage.testing) radio.engine.internet.listen(feed)
         // Without the permission Android gives only silence, so it is better to say it.
         radio.engine.tnc.listen(tnc.takeUnless { deaf })
         main.removeCallbacksAndMessages(null)
@@ -165,6 +168,7 @@ class RadioService : Service() {
     }
 
     private fun silence() {
+        radio.engine.coverage.cancel()
         radio.engine.internet.listen(null)
         radio.engine.tnc.listen(null)
     }

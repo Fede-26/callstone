@@ -1,4 +1,11 @@
-import { engine, type Connection, type Message, type Station } from './engine.ts';
+import {
+	engine,
+	type Connection,
+	type Coverage,
+	type Message,
+	type Point,
+	type Station
+} from './engine.ts';
 import { complete, type Settings } from './settings.ts';
 
 /** What the whole interface shares: settings, stations and the state of the connections. */
@@ -9,6 +16,9 @@ class App {
 	stations = $state.raw(new Map<string, Station>());
 	/** By their id. Replaced at each change, as above. */
 	messages = $state.raw(new Map<number, Message>());
+	/** The points of the user, by name. Replaced at each update. */
+	points = $state.raw(new Map<string, Point>());
+	coverage = $state.raw<Coverage>({ testing: false });
 	/** Whether the engine has a passcode. The engine never says which one. */
 	passcode = $state(false);
 	internet = $state.raw<Connection>({ state: 'off', since: 0 });
@@ -49,21 +59,35 @@ class App {
 	}
 
 	async update() {
-		const { revision, internet, tnc, stations, messageRevision, messages, beaconSent } =
-			await engine.changes({
-				after: this.#revision,
-				afterMessages: this.#messageRevision
-			});
+		const {
+			revision,
+			internet,
+			tnc,
+			stations,
+			messageRevision,
+			messages,
+			points,
+			coverage,
+			beaconSent
+		} = await engine.changes({
+			after: this.#revision,
+			afterMessages: this.#messageRevision
+		});
 		this.#revision = revision;
 		this.#messageRevision = messageRevision;
 		this.internet = internet;
 		this.tnc = tnc;
 		this.beaconSent = beaconSent;
+		this.coverage = coverage;
+		this.points = new Map(points.map((point) => [point.name, point]));
 		this.now = Date.now();
 		if (stations.length) {
 			// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a plain copy, assigned below
 			const all = new Map(this.stations);
 			for (const station of stations) all.set(station.name, station);
+			// The engine forgets the old ones without a word: see Radio.save.
+			const oldest = this.now - this.settings.keepDays * 86_400_000;
+			for (const [name, { heard }] of all) if (heard < oldest) all.delete(name);
 			this.stations = all;
 		}
 		if (messages.length) {

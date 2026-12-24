@@ -13,11 +13,19 @@
 	const all = names.map((name) => {
 		const setting: Setting = catalogue[name];
 		const texts = [name, `${name}.hint`].map((key) => t(`settings.${key}` as Key));
-		const { page, advanced, links } = setting;
-		return { name, page, advanced, links, text: texts.join(' ') };
+		const { page, advanced, links, sending } = setting;
+		return { name, page, advanced, links, sending, text: texts.join(' ') };
 	});
-	/** Without the settings of the TNC connections that are not in use. The search finds them too. */
-	const used = $derived(all.filter((s) => !s.links || s.links.includes(app.settings.tncLink)));
+	/** Without those that change nothing as the others are now. The search finds them too. */
+	const used = $derived(
+		all.filter((s) => {
+			if (s.links && !s.links.includes(app.settings.tncLink)) return false;
+			if (s.sending && !app.settings.tncTransmit) return false;
+			// A filter takes the place of the area, and nothing leaves for APRS-IS without a passcode.
+			if (s.name === 'radius') return !app.settings.filter;
+			return s.name !== 'transmit' || app.passcode;
+		})
+	);
 	const plain = (page: string) => used.filter((s) => s.page === page && !s.advanced);
 	const advanced = (page: string) => used.filter((s) => s.page === page && s.advanced);
 	const passcode = $derived(

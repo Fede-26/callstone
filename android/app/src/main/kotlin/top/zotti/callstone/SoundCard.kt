@@ -39,10 +39,11 @@ class SoundCard(private val context: Context, private val wanted: Int, private v
         private val phone: Boolean,
         private val delay: Int,
         private val level: Int,
+        private val check: Int,
         private val onLevel: (Int) -> Unit,
     ) : Port.Way {
         override fun port(): Port =
-            SoundTnc(SoundCard(context, rate, alone, phone), line?.let(usb::key) ?: NoKey, delay, level / 100.0, onLevel = onLevel)
+            SoundTnc(SoundCard(context, rate, alone, phone), line?.let(usb::key) ?: NoKey, delay, level / 100.0, check = check, onLevel = onLevel)
     }
 
     private object NoKey : SoundTnc.Key {

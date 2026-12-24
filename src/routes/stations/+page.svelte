@@ -5,6 +5,7 @@
 	import { age, fromCentre } from '#lib/format.ts';
 	import { channel } from '#lib/frequency.ts';
 	import Header from '#lib/Header.svelte';
+	import Icon from '#lib/Icon.svelte';
 	import { t } from '#lib/i18n.ts';
 	import Mark from '#lib/Mark.svelte';
 	import Select from '#lib/Select.svelte';
@@ -18,7 +19,7 @@
 	const found = $derived.by(() => {
 		const words = query.trim().toLowerCase();
 		const rows = [...app.stations.values()]
-			.filter((s) => s.live && (!s.sender || app.settings.objects))
+			.filter((s) => s.live && (!s.sender || app.settings.objects || app.points.has(s.name)))
 			.map((station) => ({
 				station,
 				channel: channel(station),
@@ -43,6 +44,14 @@
 </script>
 
 <Header title={t('stations.title')} />
+
+{#if app.points.size}
+	<a class="item" href={resolve('/points')}>
+		<Icon name="flag" />
+		<span>{t('points.title')}<small>{[...app.points.keys()].join(', ')}</small></span>
+		<Icon name="chevron-right" />
+	</a>
+{/if}
 
 {#if app.stations.size === 0}
 	<Empty

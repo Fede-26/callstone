@@ -15,10 +15,10 @@ object Afsk {
     private const val MARK = 1200.0
     private const val SPACE = 2200.0
 
-    /** The sound of a frame, after [delay] milliseconds of flags. [level] goes from 0 to 1. */
-    fun modulate(frame: ByteArray, rate: Int, delay: Int, level: Double): ShortArray {
+    /** The sound of a frame, after [delay] milliseconds of flags. [level] goes from 0 to 1. For [check] see [Hdlc.encode]. */
+    fun modulate(frame: ByteArray, rate: Int, delay: Int, level: Double, check: Int = 0): ShortArray {
         val before = ceil(delay * BAUD / 8000.0).toInt().coerceAtLeast(1)
-        val tones = Hdlc.encode(frame, before, FLAGS_AFTER)
+        val tones = Hdlc.encode(frame, before, FLAGS_AFTER, check)
         val sound = ShortArray((tones.size.toLong() * rate / BAUD).toInt())
         var symbol = 0
         // The phase at the start of the symbol, in turns. Each tone starts where the one before ended.
@@ -83,9 +83,9 @@ object Afsk {
             for (slicer in slicers) slicer.next(marks - spaces * slicer.gain)
         }
 
-        /** Several slicers find the same frame at about the same moment. */
-        private fun found(frame: ByteArray) {
-            if (latest?.contentEquals(frame) == true && clock - latestAt < rate / 10) return
+        /** Several slicers find the same frame at about the same moment, and those of FX.25 again after the longest block. */
+        private fun found(frame: ByteArray, repaired: Boolean) {
+            if (latest?.contentEquals(frame) == true && clock - latestAt < (if (repaired) rate * 2 else rate / 10)) return
             latest = frame
             latestAt = clock
             onFrame(frame)
@@ -93,7 +93,7 @@ object Afsk {
 
         /** Decides between mark and space, and follows the clock of the sender. */
         private inner class Slicer(val gain: Float) {
-            private val hdlc = Hdlc.Decoder(::found)
+            private val hdlc = Hdlc.Decoder({ found(it, false) }, { found(it, true) })
             private val step = BAUD.toDouble() / rate
 
             /** From -0.5 to 0.5, in symbols: the tones change around 0, and the middle of a symbol is where it wraps. */

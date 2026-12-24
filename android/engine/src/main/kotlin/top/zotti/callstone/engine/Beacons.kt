@@ -1,5 +1,6 @@
 package top.zotti.callstone.engine
 
+import top.zotti.callstone.engine.protocol.MicE
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.abs
@@ -20,9 +21,16 @@ data class Fix(
 
 /**
  * How the user wants to send the position. [hidden] is the number of digits to hide, from 0 to 3: each one makes the
- * area ten times wider. [fixed] is the place to send without the GPS, only for [Mode.FIXED].
+ * area ten times wider. [fixed] is the place to send without the GPS, only for [Mode.FIXED]. [micE] chooses the short format.
  */
-data class Beacon(val mode: Mode, val hidden: Int, val symbol: String, val comment: String, val fixed: Fix? = null) {
+data class Beacon(
+    val mode: Mode,
+    val hidden: Int,
+    val symbol: String,
+    val comment: String,
+    val fixed: Fix? = null,
+    val micE: Boolean = false,
+) {
     enum class Mode { FIXED, WALK, CAR }
 
     init {
@@ -36,15 +44,22 @@ data class Beacon(val mode: Mode, val hidden: Int, val symbol: String, val comme
         val latitude = angle(fix.latitude, 2) + if (fix.latitude < 0) "S" else "N"
         val longitude = angle(fix.longitude, 3) + if (fix.longitude < 0) "W" else "E"
         // Course and speed would tell more than a station that hides its position wants.
-        val motion = if (hidden == 0 && fix.course != null && fix.speedKmh >= SLOW_KMH) {
-            // North is 360, because 0 means unknown.
-            val course = (fix.course + 359) % 360 + 1
-            String.format(Locale.ROOT, "%03d/%03d", course, (fix.speedKmh / 1.852).roundToInt())
-        } else {
-            ""
-        }
+        val motion = motion(fix)?.let { (course, knots) -> String.format(Locale.ROOT, "%03d/%03d", course, knots) }.orEmpty()
         // The equals sign says that this station reads messages.
         return "=$latitude${symbol[0]}$longitude${symbol[1]}$motion$comment".toByteArray()
+    }
+
+    /** The same in Mic-E, which puts the latitude in the destination: that address, then the report. */
+    fun shortReport(fix: Fix): Pair<String, ByteArray> {
+        val (course, knots) = motion(fix) ?: (0 to 0)
+        return MicE.encode(angle(fix.latitude, 2), fix.latitude < 0, angle(fix.longitude, 3), fix.longitude < 0, course, knots, symbol, comment)
+    }
+
+    /** Degrees and knots, or null. */
+    private fun motion(fix: Fix): Pair<Int, Int>? {
+        if (hidden != 0 || fix.course == null || fix.speedKmh < SLOW_KMH) return null
+        // North is 360, because 0 means unknown.
+        return (fix.course + 359) % 360 + 1 to (fix.speedKmh / 1.852).roundToInt()
     }
 
     /** Degrees and minutes, such as 4530.15. */

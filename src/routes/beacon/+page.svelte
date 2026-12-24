@@ -34,7 +34,11 @@
 	const start: View = untrack(() =>
 		saved.latitude === undefined
 			? { center: areaView().center, zoom: 11 }
-			: { center: [saved.longitude!, saved.latitude], zoom: 11 }
+			: // Close enough to recognise the place, with the whole area in view if it hides some digits.
+				{
+					center: [saved.longitude!, saved.latitude],
+					zoom: [15, 14, 11, 8][saved.hidden.fixed ?? 0]
+				}
 	);
 	let centre = $state.raw(start.center);
 	let map = $state.raw<Map>();
@@ -55,6 +59,10 @@
 			ready.on('move', () => {
 				const { lng, lat } = ready.getCenter().wrap();
 				centre = [lng, lat];
+			});
+			// The place in use changes only with its own button: each stop of the map would leave as a position.
+			ready.on('moveend', () => {
+				if (saved.mode !== 'fixed') app.set({ beacon: { ...saved, ...chosen() } });
 			});
 			map = ready;
 		});
@@ -109,8 +117,13 @@
 		result = 'busy';
 		if (mode === 'fixed') {
 			const place = chosen();
-			// The map opens here the next time. A place in use changes only with its own button.
-			if (saved.mode !== 'fixed') await app.set({ beacon: { ...saved, ...place } });
+			const moved = place.latitude !== saved.latitude || place.longitude !== saved.longitude;
+			await app.set({ beacon: { ...saved, ...place } });
+			// Automatic sending starts again from a new place, and at once.
+			if (saved.mode === 'fixed' && moved) {
+				result = app.sends ? 'done' : 'offline';
+				return;
+			}
 			return send(place);
 		}
 		navigator.geolocation.getCurrentPosition(
@@ -242,6 +255,7 @@
 			<Icon name="chevron-right" />
 		</a>
 		<Field name="beaconComment" />
+		<Field name="beaconMicE" />
 	</section>
 {/if}
 

@@ -28,6 +28,21 @@ export type Station = {
 	onAir?: number;
 	position?: Position;
 };
+/** A place that the user shows to everyone, as an APRS object. See Points.kt. */
+export type Point = {
+	name: string;
+	latitude: number;
+	longitude: number;
+	symbol: string;
+	comment: string;
+	until: number;
+	/** When it left the last time. Missing if nobody received it yet. */
+	sent?: number;
+	/** The user removed it before its end. It stays here until its removal leaves. */
+	removed: boolean;
+	/** The station that took the name, and is now responsible for it. */
+	owner?: string;
+};
 export type Connection = { since: number } & (
 	| { state: 'off' | 'connecting' }
 	/** The other side takes our packets only if it is verified. */
@@ -51,12 +66,24 @@ export type Changes = Record<Line, Connection> & {
 	stations: Station[];
 	messageRevision: number;
 	messages: Message[];
+	points: Point[];
+	coverage: Coverage;
 	/** When the position left the last time. */
 	beaconSent?: number;
 };
 
 /** A packet as it arrived or left, on the radio or on APRS-IS. */
-export type Heard = { id: number; time: number; onAir: boolean; sent: boolean; text: string };
+export type Heard = {
+	id: number;
+	time: number;
+	onAir: boolean;
+	sent: boolean;
+	text: string;
+	/** Who brought this packet of the user from the radio to APRS-IS. */
+	gateway?: string;
+};
+/** Whether a gateway hears the radio of the user: the last one that did, and when the last test had no answer. */
+export type Coverage = { testing: boolean; gateway?: string; heard?: number; silent?: number };
 export type LogLine = { time: number; text: string };
 
 /** The Kotlin side of the app: see EnginePlugin.kt. */
@@ -96,6 +123,18 @@ export interface Engine {
 		/** For the symbol, unless the user chose one. */
 		mode: Mode;
 	}): Promise<{ sent: boolean }>;
+	/** Shows a point to everyone, for a [time] in milliseconds up to a day. One with the same name takes its place. */
+	mark(options: {
+		name: string;
+		latitude: number;
+		longitude: number;
+		symbol: string;
+		comment: string;
+		time: number;
+	}): Promise<void>;
+	/** Sends a status only on the radio, and looks for it on APRS-IS for a minute. It needs tncTest. */
+	test(): Promise<{ started: boolean }>;
+	unmark(options: { name: string }): Promise<void>;
 	/** The user tapped the notification of a message. */
 	addListener(
 		event: 'conversation',

@@ -19,6 +19,7 @@ import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
 import org.json.JSONArray
+import org.json.JSONException
 import top.zotti.callstone.engine.Beacon
 import top.zotti.callstone.engine.Fix
 
@@ -200,6 +201,31 @@ class EnginePlugin : Plugin() {
         call.resolve(JSObject().put("sent", radio.engine.locate(beacon, Fix(latitude, longitude, System.currentTimeMillis()))))
     }
 
+    /** Shows a point to everyone, for a [time] in milliseconds. */
+    @PluginMethod
+    fun mark(call: PluginCall) = try {
+        val data = call.data
+        radio.engine.mark(
+            data.getString("name").orEmpty(), data.getDouble("latitude"), data.getDouble("longitude"),
+            data.getString("symbol").orEmpty(), data.getString("comment").orEmpty(), data.getLong("time"),
+        )
+        call.resolve()
+    } catch (e: IllegalArgumentException) {
+        call.reject(e.message)
+    } catch (e: JSONException) {
+        call.reject(e.message)
+    }
+
+    /** Asks whether a gateway hears the radio. */
+    @PluginMethod
+    fun test(call: PluginCall) = call.resolve(JSObject().put("started", radio.test()))
+
+    @PluginMethod
+    fun unmark(call: PluginCall) {
+        radio.engine.unmark(call.getString("name").orEmpty())
+        call.resolve()
+    }
+
     @PluginMethod
     fun reconnect(call: PluginCall) {
         val missing = missing(call)
@@ -230,6 +256,8 @@ class EnginePlugin : Plugin() {
                 .put("stations", JSONArray(changes.stations.map { it.toJson() }))
                 .put("messageRevision", messages.revision)
                 .put("messages", JSONArray(messages.messages.map { it.toJson() }))
+                .put("points", JSONArray(radio.engine.points.all().map { it.toJson() }))
+                .put("coverage", radio.engine.coverage.toJson())
                 // Left out until the first position leaves.
                 .apply { putOpt("beaconSent", radio.engine.beacons.sent) },
         )
@@ -244,7 +272,7 @@ class EnginePlugin : Plugin() {
         call.resolve(
             JSObject().put(
                 "packets",
-                JSONArray(packets.map { JSObject().put("id", it.id).put("time", it.time).put("onAir", it.onAir).put("sent", it.sent).put("text", it.text) }),
+                JSONArray(packets.map { JSObject().put("id", it.id).put("time", it.time).put("onAir", it.onAir).put("sent", it.sent).put("text", it.text).putOpt("gateway", it.gateway) }),
             ),
         )
     }

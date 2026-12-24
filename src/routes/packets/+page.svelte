@@ -51,7 +51,8 @@
 				{[
 					clock(p.time),
 					t(p.onAir ? 'packets.way.radio' : 'packets.way.internet'),
-					...(p.sent ? [t('packets.sent')] : [])
+					...(p.sent ? [t('packets.sent')] : []),
+					...(p.gateway ? [t('packets.gateway', { gateway: p.gateway })] : [])
 				].join(' · ')}
 			</small>
 			<span class="data">{p.text}</span>

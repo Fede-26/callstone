@@ -4,26 +4,33 @@ import top.zotti.callstone.engine.connection.AprsIs
 import top.zotti.callstone.engine.connection.Link
 import top.zotti.callstone.engine.connection.Tnc
 import top.zotti.callstone.engine.protocol.Packet
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 
 /**
  * Connections, stations and messages. This module does not depend on Android, so its tests run without a phone.
  *
  * [onMessages] runs after each change to the messages, with the new one if it just arrived. It runs before the
- * acknowledgement leaves, so what the sender believes delivered is already saved.
+ * acknowledgement leaves, so what the sender believes delivered is already saved. [onPoints] runs after each change to the points.
  */
 class Engine(
     saved: List<Station> = emptyList(),
     savedMessages: List<Message> = emptyList(),
+    savedPoints: List<Point> = emptyList(),
     private val now: () -> Long = System::currentTimeMillis,
     private val onMessages: (Message?) -> Unit = {},
+    private val onPoints: () -> Unit = {},
 ) {
     val stations = Stations(saved)
     val packets = Packets()
     val log = Log(now)
     val messages = Messages(savedMessages)
     val beacons = Beacons()
+    val points = Points(savedPoints)
+    val coverage = Coverage()
 
-    val internet = Line<AprsIs.Settings>("APRS-IS") { settings, onState, onPacket ->
+    val internet = Line<AprsIs.Settings>("APRS-IS") { wanted, onState, onPacket ->
+        val settings = if (coverage.testing) wanted.copy(passcode = null) else wanted
         AprsIs(settings, log = log::add, onState = onState, onPacket = onPacket)
     }
     val tnc = Line<Tnc.Settings>("TNC") { settings, onState, onPacket ->
@@ -33,6 +40,9 @@ class Engine(
     private val sending = Any()
     private val digipeater = Digipeater()
     private val gateway = Gateway()
+
+    @Volatile
+    private var afterTest: () -> AprsIs.Settings? = { null }
 
     /** Whether to repeat packets of the radio for others. See [Digipeater]. */
     @Volatile
@@ -76,6 +86,10 @@ class Engine(
             if (wanted != settings) connect(wanted)
         }
 
+        /** The same for these settings, or stops with null. */
+        @Synchronized
+        internal fun restart(wanted: S?) = connect(wanted)
+
         /** Drops the connection and opens a new one at once, for example when the phone moves to another network. */
         @Synchronized
         fun reconnect() {
@@ -112,9 +126,9 @@ class Engine(
         }
 
         /** The packet that left, or null if this line cannot send now. */
-        internal fun send(info: ByteArray): Packet? {
+        internal fun send(info: ByteArray, destination: String = TOCALL): Packet? {
             val link = link ?: return null
-            return Packet(link.callsign, TOCALL, link.path, info).takeIf(::pass)
+            return Packet(link.callsign, destination, link.path, info).takeIf(::pass)
         }
 
         /** Sends a packet that is already complete. False if this line cannot send now. */
@@ -126,9 +140,12 @@ class Engine(
     }
 
     private fun hear(packet: Packet, line: Line<*>, me: String) {
-        packets.add(packet, now(), onAir = line === tnc)
+        val gateway = if (line === internet) Coverage.gateway(packet, me) else null
+        packets.add(packet, now(), onAir = line === tnc, gateway = gateway)
+        if (line === internet && coverage.hear(packet, me, now())) endTest()
         stations.hear(packet, now(), onAir = line === tnc)
         relay(packet, line, me)
+        if (points.hear(packet, me)) onPoints()
         val heard = messages.hear(packet, me, now()) ?: return
         onMessages(heard.message)
         val info = message((packet.carried() ?: packet).source, heard.answer ?: return)
@@ -159,9 +176,56 @@ class Engine(
         transmit()
     }
 
-    /** Sends the messages and the position that are due. To call every few seconds, because it is also what repeats them. */
+    /** Shows a point to everyone, from now for this [time] in milliseconds. */
+    fun mark(name: String, latitude: Double, longitude: Double, symbol: String, comment: String, time: Long) {
+        val now = now()
+        val point = Point(name, latitude, longitude, symbol, comment, now, now + time)
+        synchronized(sending) { points.put(point) }
+        onPoints()
+        transmit()
+    }
+
+    fun unmark(name: String) {
+        // Not while the point leaves for the first time: it would stay on the maps of the others.
+        synchronized(sending) { points.remove(name, now()) }
+        onPoints()
+        transmit()
+    }
+
+    /**
+     * Sends a short status only on the radio, to learn whether a gateway passes it on: see [Coverage]. Until the end
+     * APRS-IS only receives, with the settings in [during] if it is off. [after] says what the user wants from it then.
+     * False if the radio cannot transmit.
+     */
+    fun test(during: AprsIs.Settings, after: () -> AprsIs.Settings?): Boolean {
+        if (!tnc.transmits) return false
+        if (coverage.testing) return true
+        afterTest = after
+        coverage.begin(now())
+        log.add("Test of the gateways")
+        if (internet.state == null) internet.listen(during) else if (internet.transmits) internet.reconnect() else transmit()
+        return true
+    }
+
+    /** APRS-IS returns to the settings of the user. */
+    private fun endTest() {
+        log.add("The test of the gateways ended")
+        internet.restart(afterTest())
+    }
+
+    private fun continueTest() {
+        if (coverage.expire(now())) return endTest()
+        val receives = (internet.state as? Link.State.Connected)?.verified == false
+        // The time makes it different from the test before, or a server would take it for a copy.
+        val text = ">Radio test ${Instant.ofEpochMilli(now()).truncatedTo(ChronoUnit.SECONDS)}"
+        if (coverage.waits() && receives && tnc.send(text.toByteArray()) != null) coverage.left(now())
+    }
+
+    /** Sends the messages, the position and the points that are due. To call every few seconds, because it is also what repeats them. */
     fun transmit() {
+        synchronized(sending) { continueTest() }
         val before = messages.changes(Long.MAX_VALUE).revision
+        var moved = false
         // One thread at a time, or two could send the same message.
         synchronized(sending) {
             val plan = beacons.plan
@@ -170,13 +234,25 @@ class Engine(
                 val info = message(message.peer, "${message.text}{${message.number}")
                 if (send(info).isNotEmpty()) messages.sent(message.id, now())
             }
+            val due = points.due(now())
+            moved = due.changed
+            for (point in due.points) {
+                val time = now()
+                val packet = send(point.report(time)).firstOrNull() ?: break
+                points.left(point, time)
+                // As for the position: the map shows what the others see.
+                stations.hear(packet, time)
+                moved = true
+            }
         }
         if (messages.changes(Long.MAX_VALUE).revision != before) onMessages(null)
+        if (moved) onPoints()
     }
 
     /** Sends the position once, whatever the plan is. False if no line accepts packets now. */
     fun locate(beacon: Beacon, place: Fix): Boolean {
-        val packet = send(beacon.report(place)).firstOrNull() ?: return false
+        val (destination, info) = if (beacon.micE) beacon.shortReport(place) else TOCALL to beacon.report(place)
+        val packet = send(info, destination).firstOrNull() ?: return false
         // Nobody sends it back for sure, and the map shows what the others see.
         stations.hear(packet, now())
         // Without the place: the user can publish the log.
@@ -185,7 +261,7 @@ class Engine(
     }
 
     /** Sends on every line that accepts packets, and returns those that left. */
-    private fun send(info: ByteArray): List<Packet> = lines.mapNotNull { it.send(info) }
+    private fun send(info: ByteArray, destination: String = TOCALL): List<Packet> = lines.mapNotNull { it.send(info, destination) }
 
     private fun message(to: String, text: String) = ":${to.padEnd(9)}:$text".toByteArray()
 

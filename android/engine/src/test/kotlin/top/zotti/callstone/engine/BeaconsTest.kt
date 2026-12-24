@@ -3,8 +3,12 @@ package top.zotti.callstone.engine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import top.zotti.callstone.engine.protocol.MicE
+import top.zotti.callstone.engine.protocol.Packet
 import top.zotti.callstone.engine.protocol.Position
+import top.zotti.callstone.engine.protocol.Report
 
 class BeaconsTest {
     private val minute = 60_000L
@@ -122,5 +126,41 @@ class BeaconsTest {
         assertEquals(true, due(15, 8))
         assertEquals(false, due(14, 90))
         assertEquals(false, due(15, 90, speed = 4.0))
+    }
+
+    @Test
+    fun `the short format says the same as the plain one`() {
+        fun read(destination: String, info: ByteArray) =
+            (Report.parse(Packet("N0CALL", destination, emptyList(), info)) as Report.Location).position
+        for (latitude in listOf(45.50255, -0.01, 0.99999, -89.99999)) {
+            for (longitude in listOf(0.01, 9.12345, -9.99999, 10.0, 99.99999, -100.0, 109.5, -110.0, 179.9)) {
+                for (hidden in 0..3) for ((speed, course) in listOf(0.0 to null, 50.0 to 0, 130.0 to 271, 900.0 to 99)) {
+                    val beacon = Beacon(Beacon.Mode.CAR, hidden, "D&", "Perché no", micE = true)
+                    val fix = Fix(latitude, longitude, 0, speedKmh = speed, course = course)
+                    val (destination, info) = beacon.shortReport(fix)
+                    val short = read(destination, info)
+                    val plain = read("APZCST", beacon.report(fix))
+                    val name = "$latitude $longitude $hidden $speed"
+                    assertEquals(name, plain.copy(speedKmh = null, status = MicE.Status.OFF_DUTY), short.copy(speedKmh = null))
+                    assertEquals(name, plain.speedKmh ?: 0.0, short.speedKmh!!, 0.001)
+                    assertTrue(name, info.none { it == 10.toByte() || it == 13.toByte() })
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `the short format reaches the edge of the map`() {
+        val (destination, info) = Beacon(Beacon.Mode.WALK, 0, "/[", "").shortReport(Fix(0.0, -180.0, 0))
+        val report = Report.parse(Packet("N0CALL", destination, emptyList(), info)) as Report.Location
+        assertEquals(-180.0, report.position.longitude, 0.001)
+    }
+
+    @Test
+    fun `the short format does not tell the hidden digits`() {
+        fun send(minutes: Double) = Beacon(Beacon.Mode.WALK, 2, "/[", "").shortReport(Fix(45 + minutes / 60, 9 + minutes / 60, 0))
+        val (a, b) = send(30.01) to send(30.98)
+        assertEquals(a.first, b.first)
+        assertEquals(String(a.second), String(b.second))
     }
 }

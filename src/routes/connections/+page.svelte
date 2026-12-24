@@ -18,6 +18,17 @@
 	/** What does not fit in a frame of the radio: see Ax25.kt. */
 	const unfit = $derived(!/^[A-Z0-9]+(-(\d|1[0-5]))?$/.test(s.callsign));
 
+	const sending = $derived(r.state === 'connected' && r.verified);
+	const coverage = $derived.by(() => {
+		const { testing, gateway, heard = 0, silent = 0 } = app.coverage;
+		if (testing) return t('coverage.testing');
+		if (silent > heard) return t('coverage.silent', { age: age(silent) });
+		if (gateway) return t('coverage.heard', { gateway, age: age(heard) });
+		return t(sending ? 'coverage.never' : 'coverage.off');
+	});
+
+	const test = () => run(engine.test().then(() => {}));
+
 	async function run(action: Promise<void>) {
 		busy = true;
 		try {
@@ -38,7 +49,9 @@
 		<span>
 			{t('connections.listen')}
 			<small aria-live="polite">
-				{#if c.state === 'connected'}
+				{#if app.coverage.testing}
+					{t('coverage.testing')}
+				{:else if c.state === 'connected'}
 					{t('connections.connected', { server: c.server, age: age(c.since) })}
 				{:else if c.state === 'waiting'}
 					{t(`connections.${c.reason}`)}
@@ -51,7 +64,7 @@
 			type="checkbox"
 			role="switch"
 			checked={c.state !== 'off'}
-			disabled={busy}
+			disabled={busy || app.coverage.testing}
 			onchange={(e) => run(engine.listen({ line: 'internet', on: e.currentTarget.checked }))}
 		/>
 	</label>
@@ -198,7 +211,24 @@
 					onchange={(e) => app.set({ tncTransmit: e.currentTarget.checked })}
 				/>
 			</label>
-			{#if s.tncTransmit}<Field name="tncDigipeat" />{/if}
+			{#if s.tncTransmit}
+				<Field name="tncDigipeat" />
+				<Field name="tncTest" />
+				{#if s.tncTest || app.coverage.heard}
+					<div class="item">
+						<Icon name="flag" />
+						<span>
+							{t('coverage.title')}
+							<small aria-live="polite">{coverage}</small>
+						</span>
+						{#if s.tncTest}
+							<button disabled={busy || app.coverage.testing || !sending} onclick={test}>
+								{t('coverage.start')}
+							</button>
+						{/if}
+					</div>
+				{/if}
+			{/if}
 		{/if}
 		<Field name="tncGateway" />
 		{#if s.tncGateway && (c.state !== 'connected' || !c.verified)}

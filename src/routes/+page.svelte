@@ -6,6 +6,7 @@
 
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
 	import type * as GeoJSON from 'geojson';
@@ -35,7 +36,7 @@
 		return {
 			type: 'FeatureCollection',
 			features: [...app.stations.values()].flatMap((s) => {
-				if (!s.position || !s.live || (s.sender && !objects)) return [];
+				if (!s.position || !s.live || (s.sender && !objects && !app.points.has(s.name))) return [];
 				if (s.located! < limit && s.name !== selected) return [];
 				const { longitude, latitude, symbol } = s.position;
 				return {
@@ -106,6 +107,15 @@
 			last = { center: map.getCenter().toArray(), zoom: map.getZoom(), area };
 			map.remove();
 		};
+	}
+
+	/** To the form of a new point in this place. */
+	function mark(place?: { lng: number; lat: number }) {
+		if (!map) return;
+		const { lng, lat } = place ?? map.getCenter().wrap();
+		const query = `latitude=${lat.toFixed(5)}&longitude=${lng.toFixed(5)}&zoom=${map.getZoom().toFixed(2)}`;
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved, with parameters
+		goto(`${resolve('/point')}?${query}`);
 	}
 
 	/** From an arc to one of its symbols, with a white border to stand out on any map. */
@@ -250,6 +260,8 @@
 				'icon-ignore-placement': true
 			}
 		});
+		// A long press, or the right button of a mouse.
+		map.on('contextmenu', ({ lngLat }) => mark(lngLat.wrap()));
 		map.on('click', ({ point }) => {
 			const { x, y } = point;
 			// A finger is wider than a symbol.
@@ -336,6 +348,9 @@
 <div class="map" {@attach open}></div>
 <div class="top">
 	<span class="count">{t('map.count', { n: count })}</span>
+	<button class="round" disabled={!map} aria-label={t('points.new')} onclick={() => mark()}>
+		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+	</button>
 	<a class="round" href={resolve('/settings')} aria-label={t('settings.title')}>
 		<svg viewBox="0 0 24 24" aria-hidden="true">
 			<path

@@ -119,6 +119,30 @@ class EngineTest {
     }
 
     @Test
+    fun `sends a point, shows it, and leaves it to the station that takes it`() {
+        var saved = 0
+        val engine = Engine(onPoints = { saved++ })
+        engine.mark("WATER 1", 45.5025, 9.1235, "/w", "Cold", 3_600_000)
+        assertNull(engine.stations["WATER 1"])
+        engine.internet.listen(settings.copy(passcode = 12345))
+        val socket = server.accept().apply { soTimeout = 5000 }
+        val lines = socket.getInputStream().bufferedReader()
+        socket.send("# test 1.0")
+        lines.readLine()
+        socket.send("# logresp N0CALL verified, server T2TEST")
+        val report = Regex("N0CALL>APZCST,TCPIP\\*:;WATER 1  ([*_])\\d{6}z4530.15N/00907.41EwCold")
+        assertEquals("*", report.matchEntire(lines.readLine())?.groupValues?.get(1))
+        waitFor { engine.stations["WATER 1"]?.live == true && saved == 2 }
+        engine.unmark("WATER 1")
+        assertEquals("_", report.matchEntire(lines.readLine())?.groupValues?.get(1))
+        assertEquals(false, engine.stations["WATER 1"]?.live)
+        socket.send("N1CALL>APRS,TCPIP*,qAC,T2TEST:;WATER 1  *010000z4530.15N/00907.41Ew")
+        waitFor { engine.points.all().single().owner == "N1CALL" }
+        engine.internet.listen(null)
+        socket.close()
+    }
+
+    @Test
     fun `sends nothing without a valid passcode`() {
         engine.internet.listen(settings)
         val socket = accept().apply { soTimeout = 300 }
@@ -135,6 +159,49 @@ class EngineTest {
 
     private fun tnc(transmit: Boolean, callsign: String = "N0CALL") =
         Tnc.Settings(callsign, Tcp(radio.inetAddress.hostAddress, radio.localPort), transmit, listOf("WIDE1-1"))
+
+    @Test
+    fun `finds out whether a gateway hears the radio, without a passcode in the meantime`() {
+        val verified = settings.copy(passcode = 12345)
+        assertEquals(false, engine.test(settings) { verified })
+        engine.tnc.listen(tnc(transmit = true))
+        val air = radio.accept().apply { soTimeout = 5000 }
+        waitFor { engine.tnc.state is Link.State.Connected }
+        engine.internet.listen(verified)
+        fun login(answer: String): Pair<Socket, String> {
+            val socket = server.accept().apply { soTimeout = 5000 }
+            socket.send("# test 1.0")
+            val login = socket.getInputStream().bufferedReader().readLine()
+            socket.send("# logresp N0CALL $answer, server T2TEST")
+            return socket to login
+        }
+        val (first, before) = login("verified")
+        waitFor { engine.internet.transmits }
+        assertEquals(true, engine.test(settings) { verified })
+        val (second, during) = login("unverified")
+        assertEquals(listOf(true, true), listOf("pass 12345" in before, "pass -1" in during))
+        val decoder = Kiss.Decoder()
+        val buffer = ByteArray(1024)
+        val sent = String(Ax25.decode(decoder.feed(buffer.copyOf(air.getInputStream().read(buffer))).single())!!.toTnc2())
+        assertEquals("N0CALL>APZCST,WIDE1-1:>Radio test ", sent.substringBefore("20"))
+        waitFor { !engine.coverage.waits() }
+        second.send(sent.replace(",WIDE1-1:", ",N2CALL*,qAR,N1CALL:"))
+        val (third, after) = login("verified")
+        assertEquals(true, "pass 12345" in after)
+        assertEquals("N1CALL", engine.coverage.heard?.gateway)
+        assertEquals(false, engine.coverage.testing)
+        assertEquals("N1CALL", engine.packets.after(0).last { !it.onAir }.gateway)
+        // With APRS-IS off the test opens a connection, and then closes it.
+        engine.internet.listen(null)
+        assertEquals(true, engine.test(settings) { null })
+        val (fourth, alone) = login("unverified")
+        assertEquals(true, "pass -1" in alone)
+        waitFor { !engine.coverage.waits() }
+        fourth.send("N0CALL>APZCST,qAR,N2CALL:>Radio test")
+        waitFor { engine.internet.state == null }
+        assertEquals("N2CALL", engine.coverage.heard?.gateway)
+        for (socket in listOf(first, second, third, fourth, air)) socket.close()
+    }
 
     private fun Socket.sendFrame(line: String) =
         getOutputStream().write(Kiss.encode(Ax25.encode(Packet.parseTnc2(line.toByteArray())!!)!!))

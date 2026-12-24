@@ -50,6 +50,12 @@ that one only receives. The radio transmits only after the user turns it on in t
 `Digipeater.kt` and `Gateway.kt` choose what to pass on for others, and `Engine.kt` sends it. Neither repeats everything: a radio channel is shared, and
 each copy takes its time from the others. The rules are in the [reference](../reference/aprs-support.md#digipeater).
 
+`Points.kt` repeats the points of the user, removes them at their end, and leaves a name to the station that takes it. `Radio.kt` saves them at each change, so
+a removal still leaves after a restart of the app.
+
+`Coverage.kt` finds the packets of the user that a gateway brings back from the radio. During a [test](../reference/aprs-support.md#gateway-test) `Engine.kt` opens
+APRS-IS without the passcode, and restores it at the end.
+
 `Tnc.kt` speaks KISS through a `Port`, which carries the bytes: `Tcp` in `Port.kt`, or `Usb.kt` and `Ble.kt` in the app, because they need Android. A quiet
 channel is normal, so silence does not close the connection.
 
@@ -65,6 +71,9 @@ part waits for its confirmation. The processor sleeps between two packets: Bluet
 Bell 202 tones and back at any sample rate from 8000 Hz, without converting the sound first. Eight slicers read the same sound, each with
 another balance between the two tones, because radios change it. `SoundTnc` waits for a free channel, keys the radio, and releases it after the
 last sample or as soon as anything fails.
+
+`Fx25.kt` adds check bytes around a frame, and repairs the blocks that arrive. The frame inside is an ordinary one, so receivers without FX.25 still read it.
+When a block arrives intact its frame shows up twice, and the demodulator drops the second one.
 
 `SoundCard.kt` gives the sound of Android to the modem, from a cable or from the microphone of the phone, as the user chooses. It stops if Android moves
 from one to the other. With the microphone Callstone only receives. The

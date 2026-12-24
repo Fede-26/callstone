@@ -1,6 +1,8 @@
 # Callstone
 
-An open-source APRS client for Android, for licensed amateur radio operators.
+An open-source APRS client for Android, for licensed amateur radio operators. Simple on purpose: few features, each one powerful, on screens that are easy to read.
+
+[<img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" height="54" alt="Get it on Obtainium">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Fede-26/callstone)
 
 <p>
   <img src="docs/images/map.jpg" width="24%" alt="Map with the stations, three of them in the same place on an arc">
@@ -11,11 +13,21 @@ An open-source APRS client for Android, for licensed amateur radio operators.
 
 The stations in the pictures are invented.
 
+## The idea
+
+- **Very simple.** The map, the stations, the messages and the connections are one tap away. Few features get in, and the rare options stay under **Advanced**.
+- **Powerful where it counts.** The same few screens work with the Internet, a TNC, an audio cable or the microphone of the phone.
+- **Clear to read.** Short texts in plain words, one thing per line, and no boxes around them. Each symbol has its own icon, and stations in the same place open in an arc.
+
+The theme was chosen on purpose to stay away from the usual look of vibe-coded apps. Callstone is one of them: an AI wrote the code.
+
 ## What it does
 
 - Shows the stations around you on a map and in a list, with distance, last packet and radio frequency.
 - Exchanges messages and repeats them until the acknowledgement arrives.
 - Sends your position, fixed or from the GPS, once or automatically, with the precision you choose. It works with the screen off too.
+- Puts points on the map of everyone, such as water or a meeting place, for as long as you choose. You can move them and remove them.
+- Tells you whether a gateway [hears your radio](docs/how-to/connect-a-radio.md#check-whether-a-gateway-hears-you).
 - Can repeat packets as a fill-in [digipeater](docs/reference/aprs-support.md#digipeater), and pass them between the radio and APRS-IS as a [gateway](docs/reference/aprs-support.md#gateway).
 - Uses APRS-IS over the Internet, a radio through a [KISS TNC over TCP, USB or Bluetooth, an audio cable or the microphone of the phone](docs/how-to/connect-a-radio.md), or both together.
 - Keeps settings, messages and history on the phone. It talks directly to the APRS-IS server, the TNC and the map provider.
@@ -27,8 +39,8 @@ Early development. The radio connection has been tested with Direwolf over TCP. 
 
 ## Install
 
-Callstone needs Android 8 or later. Download the APK from the [releases](https://github.com/Fede-26/callstone/releases), or add the address of
-this repository to [Obtainium](https://github.com/ImranR98/Obtainium) to receive the updates.
+Callstone needs Android 8 or later. With [Obtainium](https://github.com/ImranR98/Obtainium) on the phone, tap the badge at the top of this page: it adds Callstone and
+brings the updates. Or download the APK from the [releases](https://github.com/Fede-26/callstone/releases).
 
 ## Documentation
 

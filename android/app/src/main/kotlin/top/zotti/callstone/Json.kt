@@ -1,7 +1,9 @@
 package top.zotti.callstone
 
 import org.json.JSONObject
+import top.zotti.callstone.engine.Coverage
 import top.zotti.callstone.engine.Message
+import top.zotti.callstone.engine.Point
 import top.zotti.callstone.engine.Station
 import top.zotti.callstone.engine.connection.Link
 import top.zotti.callstone.engine.protocol.MicE
@@ -75,6 +77,41 @@ fun messageFrom(json: JSONObject) = Message(
     state = Message.State.valueOf(json.getString("state").uppercase()),
     attempts = json.getInt("attempts"),
     next = json.getLong("next"),
+)
+
+fun Coverage.toJson(): JSONObject = JSONObject()
+    .put("testing", testing)
+    .putOpt("gateway", heard?.gateway)
+    .putOpt("heard", heard?.time)
+    .putOpt("silent", silent)
+
+fun Point.toJson(): JSONObject = JSONObject()
+    .put("name", name)
+    .put("latitude", latitude)
+    .put("longitude", longitude)
+    .put("symbol", symbol)
+    .put("comment", comment)
+    .put("since", since)
+    .put("until", until)
+    .putOpt("sent", sent)
+    .put("next", next)
+    .put("removed", removed)
+    .put("removals", removals)
+    .putOpt("owner", owner)
+
+fun pointFrom(json: JSONObject) = Point(
+    name = json.getString("name"),
+    latitude = json.getDouble("latitude"),
+    longitude = json.getDouble("longitude"),
+    symbol = json.getString("symbol"),
+    comment = json.getString("comment"),
+    since = json.getLong("since"),
+    until = json.getLong("until"),
+    sent = if (json.has("sent")) json.getLong("sent") else null,
+    next = json.getLong("next"),
+    removed = json.getBoolean("removed"),
+    removals = json.getInt("removals"),
+    owner = json.text("owner"),
 )
 
 private fun JSONObject.text(key: String) = if (has(key)) getString(key) else null

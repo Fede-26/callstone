@@ -1,4 +1,4 @@
-import type { Connection, Engine, Line, Message, Station } from './engine.ts';
+import type { Connection, Coverage, Engine, Line, Message, Point, Station } from './engine.ts';
 
 /** Invented stations around Paris, to work on the interface in a desktop browser. */
 const minute = 60_000;
@@ -46,6 +46,8 @@ let revision = 1;
 let passcode = false;
 let beaconSent: number | undefined;
 let unrestricted = false;
+let coverage: Coverage = { testing: false };
+const marks = new Map<string, Point>();
 let messages: Message[] = [
 	{
 		id: 1,
@@ -143,6 +145,8 @@ export const simulated: Engine = {
 			stations: after < revision ? [...stations.values()] : [],
 			messageRevision: revision,
 			messages,
+			points: [...marks.values()],
+			coverage,
 			beaconSent
 		};
 	},
@@ -198,6 +202,41 @@ export const simulated: Engine = {
 		const sent = Object.values(lines).some((c) => c.state === 'connected' && c.verified);
 		if (sent) beaconSent = Date.now();
 		return { sent };
+	},
+	mark: async ({ time, ...point }) => {
+		const now = Date.now();
+		const sends = Object.values(lines).some((c) => c.state === 'connected' && c.verified);
+		marks.set(point.name, {
+			...point,
+			until: now + time,
+			removed: false,
+			sent: sends ? now : undefined
+		});
+		if (!sends) return;
+		const { name, latitude, longitude, symbol, comment } = point;
+		stations.set(name, {
+			name,
+			sender: saved().callsign,
+			heard: now,
+			located: now,
+			packets: 1,
+			live: true,
+			raw: `;${name}*`,
+			position: { latitude, longitude, symbol, comment, ambiguity: 0 }
+		});
+	},
+	test: async () => {
+		coverage = { ...coverage, testing: true };
+		setTimeout(
+			() => (coverage = { testing: false, gateway: 'N1CALL-10', heard: Date.now() }),
+			4000
+		);
+		return { started: true };
+	},
+	unmark: async ({ name }) => {
+		marks.delete(name);
+		const station = stations.get(name);
+		if (station) stations.set(name, { ...station, live: false });
 	},
 	addListener: async () => ({ remove: async () => {} })
 };
