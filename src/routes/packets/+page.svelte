@@ -48,7 +48,11 @@
 	{#each found.slice(0, shown) as p (p.id)}
 		<li>
 			<small class={{ radio: p.onAir }}>
-				{clock(p.time)} · {t(p.onAir ? 'packets.way.radio' : 'packets.way.internet')}
+				{[
+					clock(p.time),
+					t(p.onAir ? 'packets.way.radio' : 'packets.way.internet'),
+					...(p.sent ? [t('packets.sent')] : [])
+				].join(' · ')}
 			</small>
 			<span class="data">{p.text}</span>
 		</li>

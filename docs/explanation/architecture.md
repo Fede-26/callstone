@@ -47,6 +47,9 @@ retries by itself: `AprsIs.kt` or `Tnc.kt`. What arrives from both ends up in th
 Messages and positions leave on every line that may transmit. An acknowledgement goes back the way its message came, or on the other line if
 that one only receives. The radio transmits only after the user turns it on in the settings.
 
+`Digipeater.kt` and `Gateway.kt` choose what to pass on for others, and `Engine.kt` sends it. Neither repeats everything: a radio channel is shared, and
+each copy takes its time from the others. The rules are in the [reference](../reference/aprs-support.md#digipeater).
+
 `Tnc.kt` speaks KISS through a `Port`, which carries the bytes: `Tcp` in `Port.kt`, or `Usb.kt` and `Ble.kt` in the app, because they need Android. A quiet
 channel is normal, so silence does not close the connection.
 

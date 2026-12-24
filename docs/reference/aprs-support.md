@@ -29,6 +29,28 @@ The base is the [APRS Protocol Reference 1.0.1](https://hamwaves.com/prs/doc/200
 | Message     | Up to 67 bytes of UTF-8, with a number of five digits                                                |
 | Ack         | For each numbered message to the callsign of the user                                                |
 
+## Digipeater
+
+Off at first. It works with radio transmission on, never with the microphone.
+
+- It repeats a packet if the next unused entry of the path is `WIDE1-1` or the callsign of the user, and writes that callsign in its place.
+- It does not answer to `WIDE2-N`, which is for stations in high places.
+- It repeats the same source, destination and data once in 30 seconds, whatever the path.
+
+## Gateway
+
+Off at first. It needs both connections, and a passcode with transmission to APRS-IS on. The rules are those for an [IGate](https://www.aprs-is.net/IGateDetails.aspx).
+
+| Way              | What passes                                                                                                                           |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Radio to APRS-IS | Every packet, except queries, those of the user, those from the Internet and those with `NOGATE` or `RFONLY` in the path              |
+| APRS-IS to radio | Messages, acknowledgements and rejects for a station nearby, and then the next position of who wrote. Only with radio transmission on |
+
+- **Nearby**: the radio heard the station in the last hour, through two digipeaters at most.
+- A message stays off the radio if in the last hour its addressee came from the Internet too, or if the radio heard its writer.
+- **Limits on the radio**: 6 packets in a minute and 20 in five minutes. The rest is dropped.
+- **Path**: `qAR` and the callsign of the user, or `qAO` if the radio only receives. On the radio the packets of others travel as third-party packets.
+
 ## Conventions
 
 - **Hidden digits**: a sender can hide up to four digits of its position. The coordinates are then the centre of the area.

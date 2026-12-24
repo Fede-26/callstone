@@ -51,7 +51,9 @@ class EngineTest {
     @Test
     fun `listens and stops`() {
         engine.internet.listen(settings)
-        accept().send("N1CALL>APRS:>Hello")
+        // Closed at the end: without a reference Java closes it whenever it frees memory.
+        val socket = accept()
+        socket.send("N1CALL>APRS:>Hello")
         waitFor { engine.stations["N1CALL"] != null }
         assertEquals(Link.State.Connected("T2TEST", verified = false), engine.internet.state)
         engine.internet.listen(null)
@@ -59,6 +61,7 @@ class EngineTest {
         // The old client closes later, and its last word must not count.
         Thread.sleep(100)
         assertNull(engine.internet.state)
+        socket.close()
     }
 
     @Test
@@ -177,6 +180,31 @@ class EngineTest {
         waitFor { engine.stations["N3CALL"] != null }
         assertNull(engine.stations["N3CALL"]?.onAir)
         assertEquals("N2CALL>APRS:}N3CALL>APRS,TCPIP,N2CALL*:>Hello", engine.packets.after(0).last { it.onAir }.text)
+    }
+
+    @Test
+    fun `passes packets on only after the user turns it on, and keeps what it sends`() {
+        engine.internet.listen(settings.copy(passcode = 12345))
+        val server = server.accept().apply { soTimeout = 5000 }
+        val lines = server.getInputStream().bufferedReader()
+        server.send("# test 1.0")
+        lines.readLine()
+        server.send("# logresp N0CALL verified, server T2TEST")
+        engine.tnc.listen(tnc(transmit = true))
+        val socket = radio.accept().apply { soTimeout = 5000 }
+        waitFor { engine.tnc.state is Link.State.Connected && engine.internet.state is Link.State.Connected }
+        // The answer leaves last, so nothing else left before it.
+        socket.sendFrame("N1CALL>APRS,WIDE1-1::N0CALL   :Off{1")
+        assertEquals("N0CALL>APZCST,WIDE1-1::N1CALL   :ack1", socket.frame())
+        engine.repeats = true
+        engine.gates = true
+        socket.sendFrame("N1CALL>APRS,WIDE1-1:>On")
+        assertEquals("N1CALL>APRS,N0CALL*:>On", socket.frame())
+        assertEquals("N1CALL>APRS,WIDE1-1,qAR,N0CALL:>On", lines.readLine())
+        server.send("N2CALL>APRS,TCPIP*,qAC,T2TEST::N1CALL   :Hello{1")
+        assertEquals("N0CALL>APZCST,WIDE1-1:}N2CALL>APRS,TCPIP,N0CALL*::N1CALL   :Hello{1", socket.frame())
+        waitFor { engine.packets.after(0).count { it.sent } == 4 }
+        assertEquals(listOf(true, true, false, true), engine.packets.after(0).filter { it.sent }.map { it.onAir })
     }
 
     @Test

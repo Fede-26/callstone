@@ -128,6 +128,12 @@ class Radio private constructor(private val context: Context) {
         }
     }
 
+    /** Whether to repeat the packets of others on the radio. It transmits, so it needs that switch too. */
+    val repeats get() = settings.run { optBoolean("tncTransmit", false) && optBoolean("tncDigipeat", false) }
+
+    /** Whether to pass packets between the radio and APRS-IS. */
+    val gates get() = settings.optBoolean("tncGateway", false)
+
     /** How to send the position now and then, or null if the user did not turn it on. */
     fun beacon(): Beacon? {
         val internet = settings.optBoolean("transmit", true) && passcode.exists

@@ -244,7 +244,7 @@ class EnginePlugin : Plugin() {
         call.resolve(
             JSObject().put(
                 "packets",
-                JSONArray(packets.map { JSObject().put("id", it.id).put("time", it.time).put("onAir", it.onAir).put("text", it.text) }),
+                JSONArray(packets.map { JSObject().put("id", it.id).put("time", it.time).put("onAir", it.onAir).put("sent", it.sent).put("text", it.text) }),
             ),
         )
     }

@@ -157,7 +157,13 @@ export const simulated: Engine = {
 	}),
 	packets: async ({ after }) => ({
 		packets: [...stations.values()]
-			.map((s, i) => ({ id: i + 1, time: s.heard, onAir: !!s.onAir, text: s.raw }))
+			.map((s, i) => ({
+				id: i + 1,
+				time: s.heard,
+				onAir: !!s.onAir,
+				sent: i % 3 === 2,
+				text: s.raw
+			}))
 			.filter((p) => p.id > after)
 	}),
 	level: async () => ({ level: Math.round(50 + 50 * Math.sin(Date.now() / 2000)) }),

@@ -31,6 +31,16 @@ class Engine(
     }
     private val lines = listOf(internet, tnc)
     private val sending = Any()
+    private val digipeater = Digipeater()
+    private val gateway = Gateway()
+
+    /** Whether to repeat packets of the radio for others. See [Digipeater]. */
+    @Volatile
+    var repeats = false
+
+    /** Whether to pass packets between the radio and APRS-IS. See [Gateway]. */
+    @Volatile
+    var gates = false
 
     /** One of the ways to the other stations, with the link in use now. [start] opens a link. */
     inner class Line<S : Any> internal constructor(
@@ -46,6 +56,10 @@ class Engine(
         @Volatile
         var since = now()
             private set
+
+        /** Whether what this line sends goes further. */
+        internal val transmits get() = (state as? Link.State.Connected)?.verified == true
+        internal val path get() = link?.path.orEmpty()
 
         private var settings: S? = null
 
@@ -100,18 +114,36 @@ class Engine(
         /** The packet that left, or null if this line cannot send now. */
         internal fun send(info: ByteArray): Packet? {
             val link = link ?: return null
-            return Packet(link.callsign, TOCALL, link.path, info).takeIf(link::send)
+            return Packet(link.callsign, TOCALL, link.path, info).takeIf(::pass)
+        }
+
+        /** Sends a packet that is already complete. False if this line cannot send now. */
+        internal fun pass(packet: Packet): Boolean {
+            if (link?.send(packet) != true) return false
+            packets.add(packet, now(), onAir = this === tnc, sent = true)
+            return true
         }
     }
 
     private fun hear(packet: Packet, line: Line<*>, me: String) {
         packets.add(packet, now(), onAir = line === tnc)
         stations.hear(packet, now(), onAir = line === tnc)
+        relay(packet, line, me)
         val heard = messages.hear(packet, me, now()) ?: return
         onMessages(heard.message)
         val info = message((packet.carried() ?: packet).source, heard.answer ?: return)
         // The way the message came is the one that reaches its sender. The other is for a line that only receives.
         line.send(info) ?: lines.firstNotNullOfOrNull { it.send(info) }
+    }
+
+    /** Passes on what others need, if the user wants it. */
+    private fun relay(packet: Packet, line: Line<*>, me: String) {
+        if (line === tnc) {
+            if (repeats) digipeater.repeat(packet, me, now())?.let(tnc::pass)
+            if (gates) gateway.toInternet(packet, me, answers = tnc.transmits, now())?.let(internet::pass)
+        } else if (gates && tnc.transmits) {
+            gateway.toRadio(packet, me, TOCALL, tnc.path, now())?.let(tnc::pass)
+        }
     }
 
     /** Queues a message and sends it at once if possible. */

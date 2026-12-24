@@ -182,6 +182,15 @@ export const catalogue = {
 		type: 'toggle',
 		default: false
 	},
+	/** It works only together with tncTransmit. */
+	tncDigipeat: {
+		icon: 'refresh',
+		page: 'tnc',
+		links: ['tcp', 'usb', 'ble', 'audio'],
+		type: 'toggle',
+		default: false
+	},
+	tncGateway: { icon: 'world', page: 'tnc', type: 'toggle', default: false },
 	/** Up to 8 digipeaters, as many as a frame can hold. */
 	tncPath: {
 		icon: 'antenna',

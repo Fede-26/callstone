@@ -198,6 +198,11 @@
 					onchange={(e) => app.set({ tncTransmit: e.currentTarget.checked })}
 				/>
 			</label>
+			{#if s.tncTransmit}<Field name="tncDigipeat" />{/if}
+		{/if}
+		<Field name="tncGateway" />
+		{#if s.tncGateway && (c.state !== 'connected' || !c.verified)}
+			<p class="soft">{t('connections.gateway.waiting')}</p>
 		{/if}
 	{:else}
 		<Field name="tncHost" />

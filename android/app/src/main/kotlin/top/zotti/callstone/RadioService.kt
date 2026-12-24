@@ -143,6 +143,8 @@ class RadioService : Service() {
             return START_NOT_STICKY
         }
         follow(beacon)
+        radio.engine.repeats = radio.repeats
+        radio.engine.gates = radio.gates
         radio.engine.internet.listen(feed)
         // Without the permission Android gives only silence, so it is better to say it.
         radio.engine.tnc.listen(tnc.takeUnless { deaf })

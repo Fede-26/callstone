@@ -36,6 +36,17 @@ If the TNC has a serial port of its own behind the USB chip, set its speed in th
 
 An AIOC is a sound card, not a TNC. Use it as in the next part.
 
+## Pass packets on for others
+
+First turn on **Transmission** under **Radio** and check that others hear you. Leave the phone powered and near the radio.
+
+- **Digipeater**: turn it on only where the other digipeaters do not hear well, such as in a valley. Where they do, it only fills the channel.
+- **Gateway**: it needs **Receive** and **Transmission** on for APRS-IS too. With radio transmission off it still passes to APRS-IS what the radio hears.
+
+A station that transmits by itself has its own rules in many countries. Check those of your licence.
+
+The [reference](../reference/aprs-support.md#digipeater) lists what passes.
+
 ## Over Bluetooth
 
 It is made for Bluetooth Low Energy TNCs, such as [esp32c3-tnc](https://github.com/Fede-26/esp32c3-tnc), with the
@@ -91,8 +102,8 @@ Unplug headsets: Android could use their microphone. The sound stays in the phon
 
 ## Check what arrives
 
-In **Connections** open **Received packets** and choose **Radio**. Each packet that the radio decodes appears there as it arrived, repeated ones
-too.
+In **Connections** open **Packets** and choose **Radio**. Each packet that the radio decodes appears there as it arrived, repeated ones
+too. Those that leave from Callstone are marked as sent.
 
 ## Transmit
 
