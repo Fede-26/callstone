@@ -194,8 +194,8 @@ class EnginePlugin : Plugin() {
     fun locate(call: PluginCall) {
         val latitude = call.data.optDouble("latitude")
         val longitude = call.data.optDouble("longitude")
-        // The symbol of who is there with a phone, unless the user chose one.
-        val beacon = radio.beacon(Beacon.Mode.WALK, call.getInt("hidden") ?: -1, latitude, longitude)
+        val mode = Beacon.Mode.entries.find { it.name.lowercase() == call.getString("mode") }
+        val beacon = if (mode == null) null else radio.beacon(mode, call.getInt("hidden") ?: -1, latitude, longitude)
         if (beacon == null || latitude.isNaN() || longitude.isNaN()) return call.reject("Incomplete position")
         call.resolve(JSObject().put("sent", radio.engine.locate(beacon, Fix(latitude, longitude, System.currentTimeMillis()))))
     }

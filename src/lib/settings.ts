@@ -264,13 +264,13 @@ type Value<S extends Setting> = S extends Choice
 		: S extends Text
 			? string
 			: number;
-/** How the user sends the position. One is only for the button that sends it once. */
+/** Where the position comes from, and how often it leaves if it is automatic. */
 export const modes = ['fixed', 'walk', 'car'] as const;
 export type Mode = (typeof modes)[number];
 export type Beacon = {
 	mode: Mode | 'off';
 	/** Digits of the position to hide, from 0 to 3. Missing until the user chooses. */
-	hidden: Partial<Record<Mode | 'once', number>>;
+	hidden: Partial<Record<Mode, number>>;
 	/** The place of a fixed station. */
 	latitude?: number;
 	longitude?: number;
@@ -305,7 +305,7 @@ const within = (value: unknown, limit: number) =>
 function completeBeacon(saved: Record<string, unknown>): Beacon {
 	const hidden: Beacon['hidden'] = {};
 	const chosen = (saved.hidden ?? {}) as Record<string, unknown>;
-	for (const mode of [...modes, 'once'] as const) {
+	for (const mode of modes) {
 		if ([0, 1, 2, 3].includes(chosen[mode] as number)) hidden[mode] = chosen[mode] as number;
 	}
 	const beacon: Beacon = { mode: 'off', hidden };

@@ -36,6 +36,8 @@
 	);
 	let centre = $state.raw(start.center);
 	let map = $state.raw<Map>();
+	/** Whether everything that a position needs is there. */
+	const ready = $derived(hidden !== undefined && (mode !== 'fixed' || map !== undefined));
 
 	function open(container: HTMLElement) {
 		let closed = false;
@@ -65,17 +67,19 @@
 		map?.getSource<GeoJSONSource>('cell')?.setData(data);
 	});
 
-	const precise = (key: Mode | 'once', value: number) =>
+	const precise = (key: Mode, value: number) =>
 		app.set({ beacon: { ...saved, hidden: { ...saved.hidden, [key]: value } } });
+	/** The centre of the map, about one metre exact. */
+	const chosen = () => ({
+		latitude: Number(centre[1].toFixed(5)),
+		longitude: Number(centre[0].toFixed(5))
+	});
 
 	async function activate() {
 		if (!mode || hidden === undefined) return;
 		denied = mode !== 'fixed' && !(await engine.allowLocation()).allowed;
 		if (denied) return;
-		const place =
-			mode === 'fixed'
-				? { latitude: Number(centre[1].toFixed(5)), longitude: Number(centre[0].toFixed(5)) }
-				: {};
+		const place = mode === 'fixed' ? chosen() : {};
 		await app.set({ beacon: { ...saved, ...place, mode } });
 		if (app.internet.state === 'off' && app.tnc.state === 'off') {
 			// The one that can send, if only one can.
@@ -91,23 +95,31 @@
 	}
 
 	let result = $state<'busy' | 'done' | 'offline' | 'lost'>();
-	function once() {
-		const { once: digits } = saved.hidden;
-		if (digits === undefined) return;
+	/** Sends the position of the chosen mode once, and leaves the automatic sending as it is. */
+	async function once() {
+		if (!mode || hidden === undefined) return;
+		const plan = { mode, hidden };
+		async function send(place: { latitude: number; longitude: number }) {
+			const { sent } = await engine.locate({ ...place, ...plan });
+			result = sent ? 'done' : 'offline';
+			await app.update();
+		}
 		result = 'busy';
+		if (mode === 'fixed') {
+			const place = chosen();
+			// The map opens here the next time. A place in use changes only with its own button.
+			if (saved.mode !== 'fixed') await app.set({ beacon: { ...saved, ...place } });
+			return send(place);
+		}
 		navigator.geolocation.getCurrentPosition(
-			async ({ coords: { latitude, longitude } }) => {
-				const { sent } = await engine.locate({ latitude, longitude, hidden: digits });
-				result = sent ? 'done' : 'offline';
-				await app.update();
-			},
+			({ coords: { latitude, longitude } }) => send({ latitude, longitude }),
 			() => (result = 'lost'),
 			{ enableHighAccuracy: true, timeout: 30_000, maximumAge: 10_000 }
 		);
 	}
 </script>
 
-{#snippet precision(key: Mode | 'once')}
+{#snippet precision(key: Mode)}
 	<div class="item">
 		<Icon name="target" />
 		<label for="precision-{key}">{t('beacon.precision')}</label>
@@ -133,7 +145,7 @@
 	</section>
 {:else}
 	<section class="part">
-		<h2>{t('beacon.automatic')}</h2>
+		<h2>{t('beacon.send')}</h2>
 		<div class="state" aria-live="polite">
 			{#if saved.mode === 'off'}
 				<p>{t('beacon.state.off')}</p>
@@ -183,14 +195,20 @@
 				</div>
 			{/if}
 			{#if denied}<p class="bad" role="alert">{t('beacon.denied')}</p>{/if}
-			{#if mode !== saved.mode || mode === 'fixed'}
-				<button
-					class="primary"
-					disabled={hidden === undefined || (mode === 'fixed' && !map)}
-					onclick={activate}
-				>
-					{t(mode === saved.mode ? 'beacon.save' : 'beacon.start')}
+			<div class="actions">
+				<button class="primary" disabled={!ready || result === 'busy'} onclick={once}>
+					{t('beacon.once')}
 				</button>
+				{#if mode !== saved.mode || mode === 'fixed'}
+					<button disabled={!ready} onclick={activate}>
+						{t(mode === saved.mode ? 'beacon.save' : 'beacon.start')}
+					</button>
+				{/if}
+			</div>
+			{#if result}
+				<p class={{ bad: result === 'offline' || result === 'lost' }} role="status">
+					{t(`beacon.once.${result}`)}
+				</p>
 			{/if}
 		{/if}
 	</section>
@@ -202,20 +220,6 @@
 			{#if !unrestricted}<button onclick={allow}>{t('beacon.battery.allow')}</button>{/if}
 		</section>
 	{/if}
-
-	<section class="part">
-		<h2>{t('beacon.once')}</h2>
-		<p class="soft">{t('beacon.once.hint')}</p>
-		{@render precision('once')}
-		<button onclick={once} disabled={saved.hidden.once === undefined || result === 'busy'}>
-			{t('beacon.once')}
-		</button>
-		{#if result}
-			<p class={{ bad: result === 'offline' || result === 'lost' }} role="status">
-				{t(`beacon.once.${result}`)}
-			</p>
-		{/if}
-	</section>
 
 	<section class="part">
 		<h2>{t('beacon.look')}</h2>
@@ -232,8 +236,11 @@
 	.state {
 		margin-bottom: 8px;
 	}
-	.primary {
-		margin-top: 12px;
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px 16px;
+		margin: 12px 0 8px;
 	}
 	.state {
 		display: grid;

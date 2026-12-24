@@ -80,11 +80,13 @@ the interface can write it but not read it. Without the passcode, or with its tr
 
 `Beacons.kt` decides when the position leaves:
 
-| Mode    | Place             | When                                                                                 |
+| Mode    | Place             | When it is automatic                                                                 |
 | ------- | ----------------- | ------------------------------------------------------------------------------------ |
 | Fixed   | Chosen on the map | Every 30 minutes                                                                     |
 | On foot | GPS               | Every 10 minutes after a movement of 100 metres, every 30 otherwise                  |
 | By car  | GPS               | SmartBeaconing: every 1 to 20 minutes by speed, and after bends, at least 15 s apart |
+
+The user can also send the position of each mode once. The plan goes on as before.
 
 The user chooses how many digits of the position to hide, for each mode, before the first one leaves. The engine cuts the digits, so the
 hidden ones never reach the network. A position with hidden digits has no course and no speed.

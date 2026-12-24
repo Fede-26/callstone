@@ -15,7 +15,7 @@ The stations in the pictures are invented.
 
 - Shows the stations around you on a map and in a list, with distance, last packet and radio frequency.
 - Exchanges messages and repeats them until the acknowledgement arrives.
-- Sends your position, fixed or from the GPS, with the precision you choose. It works with the screen off too.
+- Sends your position, fixed or from the GPS, once or automatically, with the precision you choose. It works with the screen off too.
 - Uses APRS-IS over the Internet, a radio through a [KISS TNC over TCP, USB or Bluetooth, an audio cable or the microphone of the phone](docs/how-to/connect-a-radio.md), or both together.
 - Keeps settings, messages and history on the phone. It talks directly to the APRS-IS server, the TNC and the map provider.
 - Speaks English and Italian.
@@ -38,7 +38,7 @@ See [`docs/`](docs/README.md), organised with [Diátaxis](https://diataxis.fr/).
 You need an amateur radio licence to transmit. Your callsign, position and messages are public on APRS.
 
 Callstone sends to APRS-IS only after you enter your passcode, and to the radio only after you turn on its transmission. Each has its own
-switch in Connections. Callstone sends your position only after you turn that on and choose its precision.
+switch in Connections. Callstone sends your position only when you tell it to, and after you choose its precision.
 
 ## Licence
 

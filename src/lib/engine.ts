@@ -1,4 +1,5 @@
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
+import type { Mode } from './settings.ts';
 
 /** Times are in milliseconds since 1970. Missing values are unknown. See Json.kt. */
 export type Position = {
@@ -92,6 +93,8 @@ export interface Engine {
 		latitude: number;
 		longitude: number;
 		hidden: number;
+		/** For the symbol, unless the user chose one. */
+		mode: Mode;
 	}): Promise<{ sent: boolean }>;
 	/** The user tapped the notification of a message. */
 	addListener(
