@@ -70,13 +70,14 @@ class Ble(private val context: Context) {
             }
             val gatt = gatt ?: throw IOException("Android does not open the Bluetooth connection")
             wait(Kind.CONNECTION, CONNECT_MILLISECONDS)
+            // The TNC may ask for the code right after the connection. Android can hold these answers back until the user has entered it.
             // Without a larger packet a frame takes many small ones. A TNC that refuses keeps the smallest.
             if (gatt.requestMtu(LARGEST_MTU)) {
-                val mtu = wait(Kind.MTU, CONNECT_MILLISECONDS)
+                val mtu = wait(Kind.MTU, PAIR_MILLISECONDS)
                 if (mtu.status == BluetoothGatt.GATT_SUCCESS) room = mtu.value - HEADER
             }
             if (!gatt.discoverServices()) throw IOException("Android does not ask for the services")
-            wait(Kind.SERVICES, CONNECT_MILLISECONDS).check()
+            wait(Kind.SERVICES, PAIR_MILLISECONDS).check()
             val service = gatt.getService(SERVICE) ?: throw IOException("The device is not a KISS TNC")
             val output = service.getCharacteristic(FROM_TNC) ?: throw IOException("The TNC cannot send")
             input = service.getCharacteristic(TO_TNC) ?: throw IOException("The TNC cannot receive")
@@ -104,12 +105,15 @@ class Ble(private val context: Context) {
         /** Waits until the user has entered the code. False if the device was paired already, or if the user did not. */
         private fun pair(device: BluetoothDevice): Boolean {
             if (device.bondState == BluetoothDevice.BOND_BONDED) return false
-            if (device.bondState == BluetoothDevice.BOND_NONE) device.createBond()
-            val end = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(PAIR_MILLISECONDS)
+            if (device.bondState == BluetoothDevice.BOND_NONE && !device.createBond()) return false
+            val start = System.nanoTime()
+            val end = start + TimeUnit.MILLISECONDS.toNanos(PAIR_MILLISECONDS)
+            // Android needs a moment before it says that the pairing has begun.
+            val begun = start + TimeUnit.MILLISECONDS.toNanos(PAIR_START_MILLISECONDS)
             while (!closed && System.nanoTime() < end) {
                 Thread.sleep(PAIR_CHECK_MILLISECONDS)
                 if (device.bondState == BluetoothDevice.BOND_BONDED) return true
-                if (device.bondState == BluetoothDevice.BOND_NONE) return false
+                if (device.bondState == BluetoothDevice.BOND_NONE && System.nanoTime() > begun) return false
             }
             return false
         }
@@ -284,6 +288,7 @@ class Ble(private val context: Context) {
         private const val SLICE_NANOSECONDS = 200_000_000L
         private const val CONNECT_MILLISECONDS = 15_000L
         private const val PAIR_MILLISECONDS = 60_000L
+        private const val PAIR_START_MILLISECONDS = 3_000L
         private const val PAIR_CHECK_MILLISECONDS = 200L
         private const val WRITE_MILLISECONDS = 5_000L
         private const val AWAKE_MILLISECONDS = 5_000L
