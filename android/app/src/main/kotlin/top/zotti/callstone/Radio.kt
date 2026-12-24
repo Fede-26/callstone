@@ -188,6 +188,7 @@ class Radio private constructor(private val context: Context) {
     @Synchronized
     fun clear() {
         engine.stations.forget(Long.MAX_VALUE)
+        engine.packets.clear()
         store.clear()
     }
 

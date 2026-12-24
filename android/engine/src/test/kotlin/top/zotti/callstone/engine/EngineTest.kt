@@ -176,6 +176,7 @@ class EngineTest {
         socket.sendFrame("N2CALL>APRS:}N3CALL>APRS,TCPIP,N2CALL*:>Hello")
         waitFor { engine.stations["N3CALL"] != null }
         assertNull(engine.stations["N3CALL"]?.onAir)
+        assertEquals("N2CALL>APRS:}N3CALL>APRS,TCPIP,N2CALL*:>Hello", engine.packets.after(0).last { it.onAir }.text)
     }
 
     @Test

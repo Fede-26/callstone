@@ -203,3 +203,12 @@
 		<p class="soft">{t('connections.tnc.hint')}</p>
 	{/if}
 </section>
+
+<section class="part">
+	<h2>{t('packets.title')}</h2>
+	<a class="item" href={resolve('/packets')}>
+		<Icon name="list" />
+		<span>{t('packets.open')}<small>{t('packets.text')}</small></span>
+		<Icon name="chevron-right" />
+	</a>
+</section>

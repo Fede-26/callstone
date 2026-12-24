@@ -54,6 +54,8 @@ export type Changes = Record<Line, Connection> & {
 	beaconSent?: number;
 };
 
+/** A packet as it arrived, from the radio or from APRS-IS. */
+export type Heard = { id: number; time: number; onAir: boolean; text: string };
 export type LogLine = { time: number; text: string };
 
 /** The Kotlin side of the app: see EnginePlugin.kt. */
@@ -70,6 +72,8 @@ export interface Engine {
 	clear(): Promise<void>;
 	/** The last events of the connections, from the oldest. */
 	log(): Promise<{ lines: LogLine[] }>;
+	/** The packets that arrived after the one with this id, from the oldest. See Packets.kt. */
+	packets(options: { after: number }): Promise<{ packets: Heard[] }>;
 	/** The peak of the sound from the radio in the last half second, from 0 to 100. Only with an audio cable. */
 	level(): Promise<{ level: number }>;
 	/** Without a value, forgets the passcode. */

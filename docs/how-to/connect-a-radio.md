@@ -74,6 +74,11 @@ Callstone can also hear the radio through the air, without a cable. It only rece
 
 Unplug headsets: Android could use their microphone. The sound stays in the phone, and Callstone does not save it. A cable decodes more packets.
 
+## Check what arrives
+
+In **Connections** open **Received packets** and choose **Radio**. Each packet that the radio decodes appears there as it arrived, repeated ones
+too.
+
 ## Transmit
 
 Set up the push-to-talk of the radio in Direwolf, on the TNC or in Callstone, then turn on **Transmission** under **Radio**. Your callsign needs no SSID, or

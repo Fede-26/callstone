@@ -228,6 +228,17 @@ class EnginePlugin : Plugin() {
     fun track(call: PluginCall) = call.resolve(JSObject().put("points", radio.track(call.getString("name").orEmpty())))
 
     @PluginMethod
+    fun packets(call: PluginCall) {
+        val packets = radio.engine.packets.after(call.data.optLong("after"))
+        call.resolve(
+            JSObject().put(
+                "packets",
+                JSONArray(packets.map { JSObject().put("id", it.id).put("time", it.time).put("onAir", it.onAir).put("text", it.text) }),
+            ),
+        )
+    }
+
+    @PluginMethod
     fun level(call: PluginCall) = call.resolve(JSObject().put("level", radio.level))
 
     @PluginMethod

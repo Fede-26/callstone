@@ -18,6 +18,7 @@ class Engine(
     private val onMessages: (Message?) -> Unit = {},
 ) {
     val stations = Stations(saved)
+    val packets = Packets()
     val log = Log(now)
     val messages = Messages(savedMessages)
     val beacons = Beacons()
@@ -104,6 +105,7 @@ class Engine(
     }
 
     private fun hear(packet: Packet, line: Line<*>, me: String) {
+        packets.add(packet, now(), onAir = line === tnc)
         stations.hear(packet, now(), onAir = line === tnc)
         val heard = messages.hear(packet, me, now()) ?: return
         onMessages(heard.message)

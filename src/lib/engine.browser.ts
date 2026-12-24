@@ -154,6 +154,11 @@ export const simulated: Engine = {
 			{ time: start + 2100, text: 'Connected to T2TEST' }
 		]
 	}),
+	packets: async ({ after }) => ({
+		packets: [...stations.values()]
+			.map((s, i) => ({ id: i + 1, time: s.heard, onAir: !!s.onAir, text: s.raw }))
+			.filter((p) => p.id > after)
+	}),
 	level: async () => ({ level: Math.round(50 + 50 * Math.sin(Date.now() / 2000)) }),
 	passcode: async ({ value }) => {
 		passcode = value !== undefined;
