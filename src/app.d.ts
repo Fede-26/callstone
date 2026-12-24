@@ -4,6 +4,8 @@ declare global {
 		interface PageState {
 			/** The list of choices on the screen: see Select.svelte. */
 			choosing?: string;
+			/** A question is on the screen: see Confirm.svelte. */
+			asking?: boolean;
 		}
 	}
 }

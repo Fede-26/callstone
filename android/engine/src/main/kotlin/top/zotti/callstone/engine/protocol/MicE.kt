@@ -56,16 +56,18 @@ object MicE {
 
     /**
      * The destination and the report of a place. The angles are as in a plain report, such as 4530.15, with spaces for
-     * the hidden digits. The status is off duty, the first of the specification: Callstone does not ask for one.
+     * the hidden digits.
      */
     internal fun encode(
         latitude: String, south: Boolean, longitude: String, west: Boolean, course: Int, knots: Int, symbol: String, comment: String,
+        status: Status = Status.OFF_DUTY,
     ): Pair<String, ByteArray> {
         // There is no room for 180 degrees: this is less than twenty metres away.
-        if (longitude.startsWith("180")) return encode(latitude, south, "17959.99", west, course, knots, symbol, comment)
+        if (longitude.startsWith("180")) return encode(latitude, south, "17959.99", west, course, knots, symbol, comment, status)
         val lonDegrees = longitude.take(3).toInt()
         // Three bits for the status, then north, longitude offset and west.
-        val bits = listOf(true, true, true, !south, lonDegrees !in 10..99, west)
+        val three = 7 - status.ordinal
+        val bits = listOf(three and 4 != 0, three and 2 != 0, three and 1 != 0, !south, lonDegrees !in 10..99, west)
         val address = latitude.filter { it != '.' }.toList().zip(bits).joinToString("") { (digit, set) ->
             when {
                 digit == HIDDEN -> if (set) "Z" else "L"

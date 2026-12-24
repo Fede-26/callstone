@@ -6,6 +6,7 @@
 	import { goto } from '$app/navigation';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { app } from '#lib/app.svelte.ts';
+	import Confirm from '#lib/Confirm.svelte';
 	import { engine } from '#lib/engine.ts';
 	import { age } from '#lib/format.ts';
 	import { locale, t, type Key } from '#lib/i18n.ts';
@@ -89,6 +90,7 @@
 	<title>{here ? `${here.name} · Callstone` : 'Callstone'}</title>
 </svelte:head>
 
+<Confirm />
 <div class="shell">
 	<main>{@render children()}</main>
 	{#if ready}

@@ -135,13 +135,14 @@ class BeaconsTest {
         for (latitude in listOf(45.50255, -0.01, 0.99999, -89.99999)) {
             for (longitude in listOf(0.01, 9.12345, -9.99999, 10.0, 99.99999, -100.0, 109.5, -110.0, 179.9)) {
                 for (hidden in 0..3) for ((speed, course) in listOf(0.0 to null, 50.0 to 0, 130.0 to 271, 900.0 to 99)) {
-                    val beacon = Beacon(Beacon.Mode.CAR, hidden, "D&", "Perché no", micE = true)
+                    val status = MicE.Status.entries[(hidden + (course ?: 0)) % 8]
+                    val beacon = Beacon(Beacon.Mode.CAR, hidden, "D&", "Perché no", micE = true, status = status)
                     val fix = Fix(latitude, longitude, 0, speedKmh = speed, course = course)
                     val (destination, info) = beacon.shortReport(fix)
                     val short = read(destination, info)
                     val plain = read("APZCST", beacon.report(fix))
                     val name = "$latitude $longitude $hidden $speed"
-                    assertEquals(name, plain.copy(speedKmh = null, status = MicE.Status.OFF_DUTY), short.copy(speedKmh = null))
+                    assertEquals(name, plain.copy(speedKmh = null, status = status), short.copy(speedKmh = null))
                     assertEquals(name, plain.speedKmh ?: 0.0, short.speedKmh!!, 0.001)
                     assertTrue(name, info.none { it == 10.toByte() || it == 13.toByte() })
                 }

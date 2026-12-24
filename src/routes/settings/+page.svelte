@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { app } from '#lib/app.svelte.ts';
+	import { ask } from '#lib/ask.svelte.ts';
 	import Field from '#lib/Field.svelte';
 	import Header from '#lib/Header.svelte';
 	import Icon from '#lib/Icon.svelte';
@@ -23,6 +24,7 @@
 			if (s.sending && !app.settings.tncTransmit) return false;
 			// A filter takes the place of the area, and nothing leaves for APRS-IS without a passcode.
 			if (s.name === 'radius') return !app.settings.filter;
+			if (s.name === 'beaconStatus') return app.settings.beaconMicE;
 			return s.name !== 'transmit' || app.passcode;
 		})
 	);
@@ -33,8 +35,8 @@
 	);
 	const found = $derived(all.filter(({ text }) => text.toLowerCase().includes(words)));
 
-	function clear() {
-		if (confirm(t('settings.clear.confirm'))) app.clear();
+	async function clear() {
+		if (await ask(t('settings.clear.confirm'), t('confirm.delete'))) app.clear();
 	}
 </script>
 

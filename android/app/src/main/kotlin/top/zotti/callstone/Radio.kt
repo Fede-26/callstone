@@ -11,6 +11,7 @@ import top.zotti.callstone.engine.Message
 import top.zotti.callstone.engine.connection.AprsIs
 import top.zotti.callstone.engine.connection.Tcp
 import top.zotti.callstone.engine.connection.Tnc
+import top.zotti.callstone.engine.protocol.MicE
 import java.util.Locale
 
 /** The engine with its settings and its database: one for the whole app, shared by the interface and the service. */
@@ -177,6 +178,7 @@ class Radio private constructor(private val context: Context) {
         return Beacon(
             mode, hidden, symbol, settings.optString("beaconComment"), if (fixed) Fix(latitude, longitude, 0) else null,
             micE = settings.optBoolean("beaconMicE", false),
+            status = MicE.Status.valueOf(settings.optString("beaconStatus", "off_duty").uppercase(Locale.ROOT)),
         )
     }
 

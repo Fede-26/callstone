@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { app } from './app.svelte.ts';
+	import { ask } from './ask.svelte.ts';
 	import { engine, type Point } from './engine.ts';
 	import { age, clock } from './format.ts';
 	import Icon from './Icon.svelte';
@@ -23,8 +24,11 @@
 	);
 
 	async function remove() {
-		if (!over && point.sent && !confirm(t('points.remove.confirm', { name: point.name }))) return;
-		await engine.unmark({ name: point.name });
+		const { name } = point;
+		if (!over && point.sent) {
+			if (!(await ask(t('points.remove.confirm', { name }), t('points.remove')))) return;
+		}
+		await engine.unmark({ name });
 		await app.update();
 	}
 </script>

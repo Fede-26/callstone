@@ -256,6 +256,7 @@
 		</a>
 		<Field name="beaconComment" />
 		<Field name="beaconMicE" />
+		{#if app.settings.beaconMicE}<Field name="beaconStatus" />{/if}
 	</section>
 {/if}
 

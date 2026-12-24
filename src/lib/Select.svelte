@@ -115,41 +115,6 @@
 		stroke-linecap: round;
 		stroke-linejoin: round;
 	}
-	dialog {
-		width: min(100%, 480px);
-		max-width: none;
-		max-height: 80%;
-		margin: auto auto 0;
-		padding: 8px 0 calc(12px + var(--bottom));
-		border: 1px solid var(--line);
-		border-width: 1px 0 0;
-		border-radius: 20px 20px 0 0;
-		background: var(--card);
-		color: var(--ink);
-		overflow-y: auto;
-		animation: rise 0.18s ease-out;
-	}
-	dialog::backdrop {
-		background: #0008;
-	}
-	@keyframes rise {
-		from {
-			translate: 0 40px;
-			opacity: 0;
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		dialog {
-			animation: none;
-		}
-	}
-	@media (min-width: 720px) {
-		dialog {
-			margin: auto;
-			border-width: 1px;
-			border-radius: 20px;
-		}
-	}
 	fieldset {
 		margin: 0;
 		padding: 0;

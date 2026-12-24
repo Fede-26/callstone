@@ -23,6 +23,8 @@
 	const { settings } = app;
 	const area = `${settings.latitude} ${settings.longitude} ${settings.radius}`;
 	let map = $state.raw<MapLibre>();
+	/** A long press chose a place, and the finger is still down. */
+	let holding = $state(false);
 	let selected = $state(page.url.searchParams.get('station'));
 	const station = $derived(selected ? app.stations.get(selected) : undefined);
 
@@ -261,7 +263,27 @@
 			}
 		});
 		// A long press, or the right button of a mouse.
-		map.on('contextmenu', ({ lngLat }) => mark(lngLat.wrap()));
+		map.on('contextmenu', ({ lngLat, originalEvent }) => {
+			const place = lngLat.wrap();
+			// MapLibre makes this event by itself for a finger, which is still down.
+			if (originalEvent.isTrusted) return mark(place);
+			// The form must not open under the finger: the same press would select one of its fields.
+			holding = true;
+			const lift = new AbortController();
+			for (const end of ['touchend', 'touchcancel']) {
+				addEventListener(
+					end,
+					(event) => {
+						lift.abort();
+						holding = false;
+						// Without this the phone could add a tap, in the form.
+						if (event.cancelable) event.preventDefault();
+						mark(place);
+					},
+					{ capture: true, passive: false, signal: lift.signal }
+				);
+			}
+		});
 		map.on('click', ({ point }) => {
 			const { x, y } = point;
 			// A finger is wider than a symbol.
@@ -347,7 +369,7 @@
 <h1 class="hidden">{t('map.title')}</h1>
 <div class="map" {@attach open}></div>
 <div class="top">
-	<span class="count">{t('map.count', { n: count })}</span>
+	<span class="count">{holding ? t('points.release') : t('map.count', { n: count })}</span>
 	<button class="round" disabled={!map} aria-label={t('points.new')} onclick={() => mark()}>
 		<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
 	</button>

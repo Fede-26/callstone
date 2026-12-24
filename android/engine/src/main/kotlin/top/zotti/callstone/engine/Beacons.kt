@@ -21,7 +21,8 @@ data class Fix(
 
 /**
  * How the user wants to send the position. [hidden] is the number of digits to hide, from 0 to 3: each one makes the
- * area ten times wider. [fixed] is the place to send without the GPS, only for [Mode.FIXED]. [micE] chooses the short format.
+ * area ten times wider. [fixed] is the place to send without the GPS, only for [Mode.FIXED]. [micE] chooses the short format,
+ * the only one with a [status].
  */
 data class Beacon(
     val mode: Mode,
@@ -30,6 +31,7 @@ data class Beacon(
     val comment: String,
     val fixed: Fix? = null,
     val micE: Boolean = false,
+    val status: MicE.Status = MicE.Status.OFF_DUTY,
 ) {
     enum class Mode { FIXED, WALK, CAR }
 
@@ -52,7 +54,7 @@ data class Beacon(
     /** The same in Mic-E, which puts the latitude in the destination: that address, then the report. */
     fun shortReport(fix: Fix): Pair<String, ByteArray> {
         val (course, knots) = motion(fix) ?: (0 to 0)
-        return MicE.encode(angle(fix.latitude, 2), fix.latitude < 0, angle(fix.longitude, 3), fix.longitude < 0, course, knots, symbol, comment)
+        return MicE.encode(angle(fix.latitude, 2), fix.latitude < 0, angle(fix.longitude, 3), fix.longitude < 0, course, knots, symbol, comment, status)
     }
 
     /** Degrees and knots, or null. */

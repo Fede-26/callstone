@@ -31,7 +31,8 @@ The base is the [APRS Protocol Reference 1.0.1](https://hamwaves.com/prs/doc/200
 | Message     | Up to 67 bytes of UTF-8, with a number of five digits                                                |
 | Ack         | For each numbered message to the callsign of the user                                                |
 
-Mic-E has no room for `APZCST`, because the destination holds the latitude. Its status is always off duty, and it starts with a grave accent, for a
+Mic-E has no room for `APZCST`, because the destination holds the latitude. The user chooses its status among the standard ones, except
+emergency. It starts with a grave accent, for a
 station that [reads messages](http://www.aprs.org/aprs12/mic-e-types.txt).
 
 ## Points

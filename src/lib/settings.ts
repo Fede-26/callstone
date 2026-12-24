@@ -5,7 +5,7 @@ import type icons from './icons.json';
  *
  * To add one: a line here, and its texts in src/locales, as settings.<name> and settings.<name>.hint, plus
  * settings.<name>.<option> for each option. The radio engine reads callsign, transmit, beacon,
- * beaconSymbol, beaconComment, beaconMicE, server, port, filter, radius, keepDays and
+ * beaconSymbol, beaconComment, beaconMicE, beaconStatus, server, port, filter, radius, keepDays and
  * those that start with tnc: see Radio.kt.
  */
 type Page = 'beacon' | 'station' | 'connection' | 'tnc' | 'map' | 'appearance' | 'general' | 'data';
@@ -74,6 +74,14 @@ export const catalogue = {
 	},
 	/** The short format of many radios. It has no room for the name of the app. */
 	beaconMicE: { icon: 'send', page: 'beacon', type: 'toggle', default: false },
+	/** Only for Mic-E. Without the emergency: some radios sound an alarm, so nobody must send it by mistake. */
+	beaconStatus: {
+		icon: 'flag',
+		page: 'beacon',
+		type: 'choice',
+		default: 'off_duty',
+		options: ['off_duty', 'en_route', 'in_service', 'returning', 'committed', 'special', 'priority']
+	},
 	radius: {
 		icon: 'radar',
 		page: 'connection',

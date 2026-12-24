@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { app } from '#lib/app.svelte.ts';
+	import { ask } from '#lib/ask.svelte.ts';
 	import { engine } from '#lib/engine.ts';
 	import { age, clock, day, fromCentre } from '#lib/format.ts';
 	import Header from '#lib/Header.svelte';
@@ -72,7 +73,7 @@
 	}
 
 	async function remove() {
-		if (!confirm(t('conversation.delete.confirm', { peer }))) return;
+		if (!(await ask(t('conversation.delete.confirm', { peer }), t('confirm.delete')))) return;
 		await app.deleteConversation(peer);
 		history.back();
 	}
