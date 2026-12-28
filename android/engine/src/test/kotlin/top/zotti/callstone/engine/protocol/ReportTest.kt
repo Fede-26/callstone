@@ -129,6 +129,13 @@ class ReportTest {
     }
 
     @Test
+    fun `Mic-E with a symbol that nobody can draw`() {
+        for (info in listOf("`(_fl\"O /", "`(_fl\"Oj ", "`(_fl\"O\u0001/")) {
+            assertTrue(info, Report.parse(Packet("N0CALL", "S32U6T", emptyList(), info.bytes())) is Report.Other)
+        }
+    }
+
+    @Test
     fun `Mic-E longitudes near zero and above 100`() {
         // The sender adds 190 below 10 degrees, and 80 between 100 and 109.
         fun longitude(first: Int) = location("`${(first + 28).toChar()}Xfl\"Oj/", destination = "S32UV4").longitude

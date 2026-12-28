@@ -16,7 +16,7 @@ class App {
 	stations = $state.raw(new Map<string, Station>());
 	/** By their id. Replaced at each change, as above. */
 	messages = $state.raw(new Map<number, Message>());
-	/** The points of the user, by name. Replaced at each update. */
+	/** The points of the user, by name. Replaced at each change. */
 	points = $state.raw(new Map<string, Point>());
 	coverage = $state.raw<Coverage>({ testing: false });
 	/** Whether the engine has a passcode. The engine never says which one. */
@@ -45,6 +45,7 @@ class App {
 	now = $state(Date.now());
 	#revision = 0;
 	#messageRevision = 0;
+	#points = '[]';
 
 	async load() {
 		const { version, settings, passcode } = await engine.load();
@@ -79,7 +80,12 @@ class App {
 		this.tnc = tnc;
 		this.beaconSent = beaconSent;
 		this.coverage = coverage;
-		this.points = new Map(points.map((point) => [point.name, point]));
+		// The engine always gives them all. Equal ones must not wake up the map each second.
+		const same = JSON.stringify(points);
+		if (same !== this.#points) {
+			this.#points = same;
+			this.points = new Map(points.map((point) => [point.name, point]));
+		}
 		this.now = Date.now();
 		if (stations.length) {
 			// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a plain copy, assigned below

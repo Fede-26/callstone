@@ -30,11 +30,11 @@
 
 	const isDot: ExpressionSpecification = ['boolean', ['feature-state', 'dot'], false];
 	const OLD = 30 * 60_000;
+	/** Once a minute is enough to let the old ones go. Apart, or each second would load all the stations again. */
+	const minute = $derived(Math.floor(app.now / 60_000) * 60_000);
 	const features = $derived.by((): GeoJSON.FeatureCollection<GeoJSON.Point> => {
 		const { mapAge, objects, symbols } = settings;
-		// Once a minute is enough to let the old ones go.
-		const now = Math.floor(app.now / 60_000) * 60_000;
-		const limit = mapAge ? now - mapAge * 3_600_000 : 0;
+		const limit = mapAge ? minute - mapAge * 3_600_000 : 0;
 		return {
 			type: 'FeatureCollection',
 			features: [...app.stations.values()].flatMap((s) => {
@@ -47,7 +47,7 @@
 						name: s.name,
 						icon: `${symbols} ${symbol}`,
 						color: describe(symbol).color,
-						opacity: now - s.located! > OLD ? 0.55 : 1,
+						opacity: minute - s.located! > OLD ? 0.55 : 1,
 						// Lower numbers are drawn first, so the latest stay on top.
 						order: s.located! / 60_000
 					},

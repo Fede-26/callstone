@@ -38,6 +38,9 @@ object MicE {
         val speed = (values[3] * 10 + values[4] / 10).let { if (it >= 800) it - 800 else it }
         val course = (values[4] % 10 * 100 + values[5]).let { if (it >= 400) it - 400 else it }
 
+        // As in the other formats: nobody can draw another symbol.
+        if (info[7] !in '!'..'~' || info[8] !in '!'..'~') return null
+
         val text = info.substring(9)
         val prefix = statusText.find(text)
         return Position(
