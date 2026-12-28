@@ -18,7 +18,7 @@
 		"#lib/*": "./src/lib/*"
 	},
 	"devDependencies": {
-		"@capacitor/cli": "^8.7.1",
+		"@capacitor/cli": "^9.2.1",
 		"@eslint/js": "^10.0.1",
 		"@sveltejs/adapter-static": "^4.0.2",
 		"@sveltejs/kit": "^3.6.0",
@@ -39,8 +39,8 @@
 		"vitest": "^4.1.12"
 	},
 	"dependencies": {
-		"@capacitor/android": "^8.7.1",
-		"@capacitor/core": "^8.7.1",
+		"@capacitor/android": "^9.2.1",
+		"@capacitor/core": "^9.2.1",
 		"maplibre-gl": "^6.23.1"
 	}
 }

@@ -5,5 +5,5 @@ kotlin {
 }
 
 dependencies {
-    testImplementation "junit:junit:$junitVersion"
+    testImplementation "junit:junit:$rootProject.ext.junitVersion"
 }
