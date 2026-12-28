@@ -23,7 +23,7 @@
 	}));
 
 	let mode = $state<Mode | undefined>(
-		untrack(() => (saved.mode === 'off' ? undefined : saved.mode))
+		untrack(() => (saved.mode === 'off' ? saved.last : saved.mode))
 	);
 	const hidden = $derived(mode && saved.hidden[mode]);
 	let denied = $state(false);
@@ -90,7 +90,7 @@
 		denied = mode !== 'fixed' && !(await engine.allowLocation()).allowed;
 		if (denied) return;
 		const place = mode === 'fixed' ? chosen() : {};
-		await app.set({ beacon: { ...saved, ...place, mode } });
+		await app.set({ beacon: { ...saved, ...place, mode, last: mode } });
 		if (app.internet.state === 'off' && app.tnc.state === 'off') {
 			// The one that can send, if only one can.
 			const internet = app.passcode && app.settings.transmit;
@@ -196,7 +196,13 @@
 						{t(`beacon.${option}`)}
 						<small>{t(`beacon.${option}.hint`)}</small>
 					</span>
-					<input type="radio" name="mode" value={option} bind:group={mode} />
+					<input
+						type="radio"
+						name="mode"
+						value={option}
+						bind:group={mode}
+						onchange={() => app.set({ beacon: { ...saved, last: option } })}
+					/>
 				</label>
 			{/each}
 		</fieldset>

@@ -74,7 +74,7 @@
     <!-- For the sound of a radio on a cable or near the microphone of the phone, also with the screen off. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
-    <!-- To centre the area on the phone and to send the position, when the user asks. -->
+    <!-- To show the phone on the map, and to centre the area on it and send the position when the user asks. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 </manifest>

@@ -27,6 +27,12 @@ describe('settings', () => {
 		expect(mode({ mode: 'fixed', hidden: { fixed: 2 }, latitude: 48, longitude: 2 })).toBe('fixed');
 	});
 
+	it('remembers the mode while the automatic sending is off', () => {
+		const last = (value: unknown) => complete({ beacon: { mode: 'off', last: value } }).beacon;
+		expect(last('fixed')).toEqual({ mode: 'off', last: 'fixed', hidden: {} });
+		expect(last('boat')).toEqual({ mode: 'off', hidden: {} });
+	});
+
 	it('replaces what is missing, unknown or no longer valid', () => {
 		const settings = complete({ theme: 'pink', radius: 50, port: 0, old: 1, latitude: 48 });
 		expect(settings.theme).toBe('system');

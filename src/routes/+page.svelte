@@ -150,6 +150,7 @@
 		map.addSource('names', { type: 'geojson', data: empty, promoteId: 'name' });
 		map.addSource('arcs', { type: 'geojson', data: empty });
 		map.addSource('selected', { type: 'geojson', data: empty });
+		map.addSource('here', { type: 'geojson', data: empty });
 		map.addLayer({
 			id: 'area',
 			type: 'line',
@@ -162,6 +163,13 @@
 			source: 'track',
 			layout: { 'line-join': 'round', 'line-cap': 'round' },
 			paint: { 'line-color': '#c2542d', 'line-width': 4, 'line-opacity': 0.85 }
+		});
+		map.addLayer({
+			id: 'accuracy',
+			type: 'fill',
+			source: 'here',
+			filter: ['==', ['geometry-type'], 'Polygon'],
+			paint: { 'fill-color': '#2f6fed', 'fill-opacity': 0.15 }
 		});
 		// A picture of the line, turned, instead of a line: it keeps its length while the user zooms.
 		map.addImage('leg', line(ratio), { pixelRatio: ratio });
@@ -262,6 +270,19 @@
 				'icon-ignore-placement': true
 			}
 		});
+		// Above the stations: the symbol of the user, in the same place, would hide it. A tap still finds them.
+		map.addLayer({
+			id: 'here',
+			type: 'circle',
+			source: 'here',
+			filter: ['==', ['geometry-type'], 'Point'],
+			paint: {
+				'circle-color': '#2f6fed',
+				'circle-radius': 7,
+				'circle-stroke-color': '#fff',
+				'circle-stroke-width': 3
+			}
+		});
 		// A long press, or the right button of a mouse.
 		map.on('contextmenu', ({ lngLat, originalEvent }) => {
 			const place = lngLat.wrap();
@@ -324,6 +345,51 @@
 				properties: { angle, radius },
 				geometry: { type: 'Point', coordinates: centre }
 			}))
+		});
+	});
+
+	/** Where the phone is. It stays on this page: only the section My position sends it. */
+	let here = $state.raw<GeolocationCoordinates>();
+	$effect(() => {
+		let watch: number | undefined;
+		const stop = () => {
+			if (watch !== undefined) navigator.geolocation.clearWatch(watch);
+			watch = undefined;
+		};
+		// The page also lives with the screen off, where the GPS would only use the battery.
+		const follow = () => {
+			stop();
+			if (document.hidden) return;
+			watch = navigator.geolocation.watchPosition(
+				({ coords }) => (here = coords),
+				// Without the permission there is no dot. A lost signal leaves the last place.
+				({ code, PERMISSION_DENIED }) => {
+					if (code === PERMISSION_DENIED) here = undefined;
+				},
+				{ enableHighAccuracy: true, maximumAge: 10_000 }
+			);
+		};
+		follow();
+		document.addEventListener('visibilitychange', follow);
+		return () => {
+			document.removeEventListener('visibilitychange', follow);
+			stop();
+		};
+	});
+	$effect(() => {
+		const source = map?.getSource<GeoJSONSource>('here');
+		if (!source || !here) return void source?.setData({ type: 'FeatureCollection', features: [] });
+		const { latitude, longitude, accuracy } = here;
+		source.setData({
+			type: 'FeatureCollection',
+			features: [
+				circle(latitude, longitude, accuracy / 1000),
+				{
+					type: 'Feature',
+					properties: {},
+					geometry: { type: 'Point', coordinates: [longitude, latitude] }
+				}
+			]
 		});
 	});
 

@@ -313,6 +313,8 @@ export const modes = ['fixed', 'walk', 'car'] as const;
 export type Mode = (typeof modes)[number];
 export type Beacon = {
 	mode: Mode | 'off';
+	/** The mode on the page of the position, also while the automatic sending is off. */
+	last?: Mode;
 	/** Digits of the position to hide, from 0 to 3. Missing until the user chooses. */
 	hidden: Partial<Record<Mode, number>>;
 	/** The place of a fixed station. */
@@ -357,6 +359,8 @@ function completeBeacon(saved: Record<string, unknown>): Beacon {
 		beacon.latitude = saved.latitude as number;
 		beacon.longitude = saved.longitude as number;
 	}
+	const last = modes.find((m) => m === saved.last);
+	if (last) beacon.last = last;
 	const mode = modes.find((m) => m === saved.mode);
 	// Without the choice of the precision, or without a place, nothing may leave.
 	if (mode && hidden[mode] !== undefined && (mode !== 'fixed' || beacon.latitude !== undefined)) {
