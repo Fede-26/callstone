@@ -55,11 +55,12 @@ not work.
 
 1. Turn on the TNC, and Bluetooth on the phone.
 2. In Callstone open **Connections**. Under **Radio**, set **Radio connection** to **Bluetooth**.
-3. Turn on **Receive** and allow Callstone to find nearby devices. Before Android 12, allow the exact position instead and turn on the location
+3. Tap **Choose the TNC** and allow Callstone to find nearby devices. Before Android 12, allow the exact position instead and turn on the location
    of the phone: Android needs both to search. Callstone does not read the position for this.
-4. If Android asks for a code, enter the one on the display of the TNC. It asks only the first time.
+4. Choose your TNC in the list. **Search again** repeats the search, and **Disconnect** leaves the TNC in use.
+5. If Android asks for a code, enter the one on the display of the TNC. It asks only the first time.
 
-Callstone takes a TNC that you have paired, or else the one with the strongest signal. It connects again when the TNC comes back near. Most TNCs
+Callstone connects only to the TNC that you chose, and again when it comes back near. Most TNCs
 accept one phone at a time.
 
 ## With an audio cable

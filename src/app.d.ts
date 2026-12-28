@@ -6,6 +6,8 @@ declare global {
 			choosing?: string;
 			/** A question is on the screen: see Confirm.svelte. */
 			asking?: boolean;
+			/** The TNCs on Bluetooth are on the screen: see Tncs.svelte. */
+			searching?: boolean;
 		}
 	}
 }

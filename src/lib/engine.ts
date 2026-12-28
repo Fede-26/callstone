@@ -84,6 +84,8 @@ export type Heard = {
 };
 /** Whether a gateway hears the radio of the user: the last one that did, and when the last test had no answer. */
 export type Coverage = { testing: boolean; gateway?: string; heard?: number; silent?: number };
+/** A TNC on Bluetooth near the phone. [signal] is in dBm. */
+export type Tnc = { address: string; name: string; signal: number; paired: boolean };
 export type LogLine = { time: number; text: string };
 
 /** The Kotlin side of the app: see EnginePlugin.kt. */
@@ -93,6 +95,8 @@ export interface Engine {
 	save(options: { settings: Record<string, unknown> }): Promise<void>;
 	listen(options: { line: Line; on: boolean }): Promise<void>;
 	reconnect(options: { line: Line }): Promise<void>;
+	/** The TNCs on Bluetooth near the phone, from the strongest. It takes some seconds. */
+	search(): Promise<{ tncs: Tnc[]; problem?: 'permission' | 'off' | 'failed' }>;
 	/** What changed after a revision, or everything from 0. */
 	changes(options: { after: number; afterMessages: number }): Promise<Changes>;
 	/** Points as [time, latitude, longitude], from the oldest. */

@@ -326,6 +326,8 @@ export type Beacon = {
 export type Settings = { -readonly [N in Name]: Value<(typeof catalogue)[N]> } & {
 	latitude?: number;
 	longitude?: number;
+	/** The TNC on Bluetooth that the user chose. */
+	tncDevice?: { address: string; name: string };
 	beacon: Beacon;
 };
 
@@ -380,6 +382,10 @@ export function complete(
 	if (within(saved.latitude, 90) && within(saved.longitude, 180)) {
 		settings.latitude = saved.latitude;
 		settings.longitude = saved.longitude;
+	}
+	const { address, name } = (saved.tncDevice ?? {}) as Record<string, unknown>;
+	if (typeof address === 'string' && typeof name === 'string' && address) {
+		settings.tncDevice = { address, name };
 	}
 	settings.beacon = completeBeacon(saved.beacon ?? {});
 	return settings as Settings;

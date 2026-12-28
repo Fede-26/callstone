@@ -24,7 +24,7 @@ class Radio private constructor(private val context: Context) {
     val passcode = Passcode(preferences)
     val notifier = Notifier(context)
     val usb = Usb(context)
-    private val ble = Ble(context)
+    val ble = Ble(context)
 
     val version: String = context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "0"
     val engine: Engine = Engine(store.load(), store.loadMessages(), loadPoints(), onMessages = ::messagesChanged, onPoints = ::savePoints).also {
@@ -93,7 +93,7 @@ class Radio private constructor(private val context: Context) {
                         check = s.optInt("tncFx25", 0),
                         onLevel = onLevel,
                     )
-                    bluetooth -> Ble.Way(ble)
+                    bluetooth -> Ble.Way(ble, s.optJSONObject("tncDevice")?.optString("address")?.ifEmpty { null })
                     wired -> Usb.Way(usb, s.optInt("tncBaud", 115200))
                     else -> Tcp(s.optString("tncHost"), s.optInt("tncPort", 8001))
                 },

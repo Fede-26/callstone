@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { pushState } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { app } from '#lib/app.svelte.ts';
 	import { engine } from '#lib/engine.ts';
@@ -9,6 +10,7 @@
 	import Level from '#lib/Level.svelte';
 	import Passcode from '#lib/Passcode.svelte';
 	import { t, type Key } from '#lib/i18n.ts';
+	import Tncs from '#lib/Tncs.svelte';
 
 	const c = $derived(app.internet);
 	const r = $derived(app.tnc);
@@ -28,6 +30,19 @@
 	});
 
 	const test = () => run(engine.test().then(() => {}));
+
+	/** In the history, as the lists of Select.svelte. */
+	const choose = () => pushState('', { searching: true });
+
+	function listenRadio(event: { currentTarget: HTMLInputElement }) {
+		const on = event.currentTarget.checked;
+		if (on && s.tncLink === 'ble' && !s.tncDevice) {
+			// It turns on after the choice.
+			event.currentTarget.checked = false;
+			return choose();
+		}
+		run(engine.listen({ line: 'tnc', on }));
+	}
 
 	async function run(action: Promise<void>) {
 		busy = true;
@@ -151,7 +166,15 @@
 		<Field name="tncPtt" />
 		{#if s.tncPtt === 'vox'}<p class="soft">{t('connections.vox')}</p>{/if}
 	{/if}
-	{#if s.tncLink === 'ble'}<p class="soft">{t('connections.ble')}</p>{/if}
+	{#if s.tncLink === 'ble'}
+		<p class="soft">{t('connections.ble')}</p>
+		<button class="item" onclick={choose}>
+			<Icon name="radar" />
+			<span>{t('tncs.choose')}<small>{s.tncDevice?.name ?? t('tncs.none')}</small></span>
+			<Icon name="chevron-right" />
+		</button>
+		<Tncs />
+	{/if}
 	{#if s.tncLink === 'mic'}<p class="soft">{t('connections.mic')}</p>{/if}
 	{#if app.hasTnc}
 		<label class="item">
@@ -179,7 +202,7 @@
 				role="switch"
 				checked={r.state !== 'off'}
 				disabled={busy}
-				onchange={(e) => run(engine.listen({ line: 'tnc', on: e.currentTarget.checked }))}
+				onchange={listenRadio}
 			/>
 		</label>
 		{#if (s.tncLink === 'audio' || s.tncLink === 'mic') && r.state === 'connected'}<Level />{/if}

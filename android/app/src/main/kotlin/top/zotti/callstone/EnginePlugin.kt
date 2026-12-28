@@ -22,6 +22,8 @@ import org.json.JSONArray
 import org.json.JSONException
 import top.zotti.callstone.engine.Beacon
 import top.zotti.callstone.engine.Fix
+import java.io.IOException
+import kotlin.concurrent.thread
 
 /** The only way between the interface and the radio engine: its TypeScript side is src/lib/engine.ts. */
 @CapacitorPlugin(
@@ -139,12 +141,44 @@ class EnginePlugin : Plugin() {
         if (missing != null) requestPermissionForAlias(missing, call, "begin") else begin(call)
     }
 
+    /** The permission to find devices on Bluetooth. */
+    private val nearby = if (Build.VERSION.SDK_INT >= 31) "bluetooth" else "location"
+
+    /** The TNCs on Bluetooth near the phone, for the user to choose one. */
+    @PluginMethod
+    fun search(call: PluginCall) =
+        if (getPermissionState(nearby) == PermissionState.GRANTED) searchNow(call) else requestPermissionForAlias(nearby, call, "searchNow")
+
+    @PermissionCallback
+    private fun searchNow(call: PluginCall) {
+        // Apart, because it takes seconds and the other calls would wait.
+        thread(name = "search") {
+            val answer = JSObject()
+            val found = when {
+                !Ble.allowed(context) -> emptyList<Ble.Found>().also { answer.put("problem", "permission") }
+                !radio.ble.on -> emptyList<Ble.Found>().also { answer.put("problem", "off") }
+                else -> try {
+                    radio.ble.search()
+                } catch (e: IOException) {
+                    radio.engine.log.add("Search of the TNCs: $e")
+                    emptyList<Ble.Found>().also { answer.put("problem", "failed") }
+                }
+            }
+            call.resolve(
+                answer.put(
+                    "tncs",
+                    JSONArray(found.map { JSObject().put("address", it.address).put("name", it.name).put("signal", it.signal).put("paired", it.paired) }),
+                ),
+            )
+        }
+    }
+
     /** The permission to ask for before the radio works. Android treats any sound that comes in as a microphone. */
     private fun missing(call: PluginCall): String? {
         val needed = when {
             call.getString("line") != "tnc" -> null
             radio.audio -> "microphone"
-            radio.bluetooth -> if (Build.VERSION.SDK_INT >= 31) "bluetooth" else "location"
+            radio.bluetooth -> nearby
             else -> null
         }
         return needed?.takeIf { getPermissionState(it) != PermissionState.GRANTED }

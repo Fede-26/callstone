@@ -63,7 +63,8 @@ channel is normal, so silence does not close the connection.
 RTS low, because on many cables RTS keys the radio. It skips the AIOC, where DTR alone would transmit. While the port is open the processor
 stays awake, to receive with the screen off.
 
-`Ble.kt` searches for the KISS service each time it connects, so there is no list of devices to choose from. Android answers each Bluetooth
+`Ble.kt` searches for the KISS service each time it connects, and accepts only the address that the user chose. Without a choice it accepts only
+a paired TNC, because the nearest one could belong to someone else. Android answers each Bluetooth
 request with a callback, and `Ble.kt` waits for it, because a `Port` works in steps. A frame leaves in parts as large as the TNC allows, and each
 part waits for its confirmation. The processor sleeps between two packets: Bluetooth wakes it up.
 

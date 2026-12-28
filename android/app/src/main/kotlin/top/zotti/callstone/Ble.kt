@@ -24,6 +24,7 @@ import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * TNCs on Bluetooth Low Energy that follow the KISS profile of
@@ -34,11 +35,58 @@ class Ble(private val context: Context) {
     private val manager = context.getSystemService(BluetoothManager::class.java)
     private val power = context.getSystemService(PowerManager::class.java)
 
-    data class Way(private val ble: Ble) : Port.Way {
-        override fun port(): Port = ble.Air()
+    /** [address] is that of the TNC to use, or null for any that is paired. */
+    data class Way(private val ble: Ble, private val address: String?) : Port.Way {
+        override fun port(): Port = ble.Air(address)
     }
 
-    private inner class Air : Port {
+    /** A TNC near the phone. [signal] is in dBm. */
+    class Found(val address: String, val name: String, val signal: Int, val paired: Boolean)
+
+    val on get() = manager?.adapter?.isEnabled == true
+
+    /** The TNCs near the phone, from the strongest. It takes some seconds. One in use by a phone does not answer. */
+    fun search(): List<Found> = guard {
+        val found = HashMap<String, Found>()
+        scan(SEARCH_MILLISECONDS, { false }) { result ->
+            val device = result.device
+            val name = result.scanRecord?.deviceName ?: device.name ?: found[device.address]?.name ?: device.address
+            found[device.address] = Found(device.address, name, result.rssi, device.bondState == BluetoothDevice.BOND_BONDED)
+            false
+        }
+        found.values.sortedByDescending { it.signal }
+    }
+
+    /** Gives the TNCs that answer to [take], until it returns true, or [stopped] does, or the time ends. */
+    private fun scan(milliseconds: Long, stopped: () -> Boolean, take: (ScanResult) -> Boolean) {
+        val found = LinkedBlockingQueue<ScanResult>()
+        val failure = AtomicInteger()
+        val listener = object : ScanCallback() {
+            override fun onScanResult(type: Int, result: ScanResult) {
+                found.add(result)
+            }
+
+            // For example after too many searches in a short time.
+            override fun onScanFailed(error: Int) = failure.set(error)
+        }
+        val scanner = manager?.adapter?.bluetoothLeScanner ?: throw IOException("Bluetooth is off")
+        // Android gives no results to an unfiltered scan while the screen is off.
+        val filter = ScanFilter.Builder().setServiceUuid(ParcelUuid(SERVICE)).build()
+        val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
+        scanner.startScan(listOf(filter), settings, listener)
+        try {
+            val end = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(milliseconds)
+            while (!stopped() && System.nanoTime() < end) {
+                if (failure.get() != 0) throw IOException("Android refuses the search: ${failure.get()}")
+                val result = found.poll(SLICE_NANOSECONDS, TimeUnit.NANOSECONDS) ?: continue
+                if (take(result)) return
+            }
+        } finally {
+            scanner.stopScan(listener)
+        }
+    }
+
+    private inner class Air(private val address: String?) : Port {
         private val awake = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "callstone:ble").apply { setReferenceCounted(false) }
 
         /** What the callbacks of [BluetoothGatt] answer to the one request in progress. */
@@ -61,7 +109,7 @@ class Ble(private val context: Context) {
 
         override fun open() = guard {
             if (!allowed(context)) throw IOException("No permission for Bluetooth")
-            if (manager?.adapter?.isEnabled != true) throw IOException("Bluetooth is off")
+            if (!on) throw IOException("Bluetooth is off")
             val device = find()
             name = device.name ?: name
             synchronized(this) {
@@ -118,37 +166,16 @@ class Ble(private val context: Context) {
             return false
         }
 
-        /** A paired TNC, or the nearest one. */
+        /** The TNC that the user chose. Without a choice only a paired one: the nearest could be of someone else. */
         private fun find(): BluetoothDevice {
-            val found = LinkedBlockingQueue<ScanResult>()
-            val listener = object : ScanCallback() {
-                override fun onScanResult(type: Int, result: ScanResult) {
-                    found.add(result)
-                }
+            var found: BluetoothDevice? = null
+            scan(SCAN_MILLISECONDS, { closed }) { result ->
+                val device = result.device
+                val wanted = if (address == null) device.bondState == BluetoothDevice.BOND_BONDED else device.address == address
+                if (wanted) found = device
+                wanted
             }
-            val scanner = manager.adapter.bluetoothLeScanner ?: throw IOException("Bluetooth is off")
-            // Android gives no results to an unfiltered scan while the screen is off.
-            val filter = ScanFilter.Builder().setServiceUuid(ParcelUuid(SERVICE)).build()
-            val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
-            scanner.startScan(listOf(filter), settings, listener)
-            try {
-                var best: ScanResult? = null
-                val end = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(SCAN_MILLISECONDS)
-                var stop = end
-                while (!closed) {
-                    val result = found.poll(minOf(stop - System.nanoTime(), SLICE_NANOSECONDS), TimeUnit.NANOSECONDS)
-                    if (result == null) {
-                        if (System.nanoTime() >= stop) break else continue
-                    }
-                    if (result.device.bondState == BluetoothDevice.BOND_BONDED) return result.device
-                    // Others may be near as well. A short wait shows them.
-                    if (best == null) stop = minOf(end, System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(OTHERS_MILLISECONDS))
-                    if (best == null || result.rssi > best.rssi) best = result
-                }
-                return best?.device ?: throw IOException("No TNC on Bluetooth")
-            } finally {
-                scanner.stopScan(listener)
-            }
+            return found ?: throw IOException(if (address == null) "No paired TNC on Bluetooth" else "The chosen TNC does not answer")
         }
 
         override fun read(buffer: ByteArray): Int {
@@ -284,7 +311,9 @@ class Ble(private val context: Context) {
         /** Bytes of each packet that do not carry data. */
         private const val HEADER = 3
         private const val SCAN_MILLISECONDS = 10_000L
-        private const val OTHERS_MILLISECONDS = 1_500L
+
+        /** Android allows five searches in thirty seconds. */
+        private const val SEARCH_MILLISECONDS = 6_000L
         private const val SLICE_NANOSECONDS = 200_000_000L
         private const val CONNECT_MILLISECONDS = 15_000L
         private const val PAIR_MILLISECONDS = 60_000L

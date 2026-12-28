@@ -125,7 +125,7 @@ export const simulated: Engine = {
 			line === 'tnc'
 				? {
 						server:
-							{ usb: 'Pico', ble: 'TNC-1A2B', audio: 'USB Audio', mic: 'Phone' }[
+							{ usb: 'Pico', ble: saved().tncDevice?.name, audio: 'USB Audio', mic: 'Phone' }[
 								saved().tncLink as string
 							] ?? `${saved().tncHost}:${saved().tncPort ?? 8001}`,
 						verified: saved().tncTransmit && saved().tncLink !== 'mic'
@@ -136,6 +136,16 @@ export const simulated: Engine = {
 			: { state: 'off', since: Date.now() };
 	},
 	reconnect: async () => {},
+	search: async () => {
+		await new Promise((done) => setTimeout(done, 1500));
+		return {
+			tncs: [
+				{ address: '00:00:5E:00:53:01', name: 'TNC-1A2B', signal: -52, paired: true },
+				{ address: '00:00:5E:00:53:02', name: 'TNC-3C4D', signal: -74, paired: false },
+				{ address: '00:00:5E:00:53:03', name: 'TNC-5E6F', signal: -91, paired: false }
+			].filter((t) => lines.tnc.state === 'off' || t.address !== saved().tncDevice?.address)
+		};
+	},
 	changes: async ({ after }) => {
 		if (lines.internet.state === 'connected' && revision % 3 === 0) drive();
 		else revision++;

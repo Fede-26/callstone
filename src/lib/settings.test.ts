@@ -33,6 +33,13 @@ describe('settings', () => {
 		expect(last('boat')).toEqual({ mode: 'off', hidden: {} });
 	});
 
+	it('keeps the TNC on Bluetooth only if it is complete', () => {
+		const tncDevice = { address: '00:00:5E:00:53:01', name: 'TNC' };
+		expect(complete({ tncDevice }).tncDevice).toEqual(tncDevice);
+		expect(complete({ tncDevice: { name: 'TNC' } })).not.toHaveProperty('tncDevice');
+		expect(complete({})).not.toHaveProperty('tncDevice');
+	});
+
 	it('replaces what is missing, unknown or no longer valid', () => {
 		const settings = complete({ theme: 'pink', radius: 50, port: 0, old: 1, latitude: 48 });
 		expect(settings.theme).toBe('system');
