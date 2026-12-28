@@ -93,12 +93,10 @@ class SoundTncTest {
         tnc(states).use {
             states.next()
             val sound = transmitted("N1CALL>APRS:>" + "Long ".repeat(40))
-            air.addAll(sound.take(sound.size / 2))
-            while (air.isNotEmpty()) Thread.sleep(1)
-            // The packet goes on in the background, with no gap.
-            val rest = sound.drop(sound.size / 2)
+            // All at once: if the air were empty for a moment, the card would add silence in the middle of the packet.
+            air.addAll(sound)
+            while (air.size > sound.size / 2) Thread.sleep(1)
             it.send(packet("N0CALL>APRS:>Answer"))
-            air.addAll(rest)
             events.next()
             assertTrue("It transmitted before the end", air.isEmpty())
             packets.next()

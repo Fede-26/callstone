@@ -268,6 +268,8 @@ class EngineTest {
         socket.sendFrame("N1CALL>APRS,WIDE1-1:>On")
         assertEquals("N1CALL>APRS,N0CALL*:>On", socket.frame())
         assertEquals("N1CALL>APRS,WIDE1-1,qAR,N0CALL:>On", lines.readLine())
+        // A packet leaves before the engine keeps it: without this wait the next one could come first.
+        waitFor { engine.packets.after(0).count { it.sent } == 3 }
         server.send("N2CALL>APRS,TCPIP*,qAC,T2TEST::N1CALL   :Hello{1")
         assertEquals("N0CALL>APZCST,WIDE1-1:}N2CALL>APRS,TCPIP,N0CALL*::N1CALL   :Hello{1", socket.frame())
         waitFor { engine.packets.after(0).count { it.sent } == 4 }
